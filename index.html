@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040914">
+<title>X‑SFense PRO — دستگاه پایش وضعیت تطبیقی با یادگیری مبتنی بر شواهد</title>
+<meta name="description" content="ارائه تعاملی X‑SFense PRO: دستگاه پایش وضعیت تطبیقی با یادگیری مبتنی بر شواهد و بودجه اعتماد، چرخه عمر مدل احرازهویت‌شده و نظارت بر رانش تجمعی. طراحی و توسعه: سالار فرزانه.">
+<meta property="og:title" content="X‑SFense PRO — پایش وضعیت تطبیقی با یادگیری مبتنی بر شواهد">
+<meta property="og:description" content="جداکردن «اختیار تغییر مدل» از «دسته‌بندی»؛ ارائه تعاملی اختراع.">
+<meta property="og:image" content="assets/og.jpg">
+<link rel="icon" href="assets/favicon.png">
+<style>
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-ExtraBold.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Black.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:SG;src:url(fonts/SpaceGrotesk.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:JBM;src:url(fonts/JetBrainsMono.woff2) format('woff2');font-weight:500;font-display:swap}
+:root{
+ --bg:#040914;--bg2:#071127;--panel:rgba(12,24,48,.72);--panel2:rgba(18,34,66,.78);
+ --ink:#EEF4FF;--soft:#B4C3DC;--dim:#7F91B0;--line:rgba(140,170,220,.16);
+ --gold:#F2B544;--gold2:#FFD98A;--gold3:#B97A16;--blue:#2E8BFF;--cyan:#3FD4FF;--blue3:#1546B8;
+ --ok:#34D399;--watch:#FACC15;--warn:#FB923C;--alarm:#F43F5E;--trans:#94A3B8;--drift:#C084FC;
+ --mono:JBM,ui-monospace,monospace;--en:SG,Vazirmatn,sans-serif;
+ --chrome:linear-gradient(180deg,#FFF3C4 0%,#FFD36B 22%,#E8A32C 44%,#FFFFFF 50%,#5FB7FF 56%,#2E7BFF 75%,#1440B0 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.en{font-family:var(--en)}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 120% 80% at 50% 50%,transparent 55%,rgba(0,0,0,.55))}
+/* ---------- top bar ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:40;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(180deg,rgba(4,9,20,.92),rgba(4,9,20,.55) 70%,transparent);pointer-events:none}
+#topbar>*{pointer-events:auto}
+.tb-brand{display:flex;align-items:center;gap:12px}
+.tb-brand img.logo{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 1px rgba(242,181,68,.45),0 0 18px rgba(46,139,255,.35)}
+.tb-brand img.sig{height:30px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.tb-status{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:8px;border:1px solid rgba(242,181,68,.3);background:rgba(10,20,42,.7);padding:6px 12px;border-radius:999px}
+.tb-status i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pulse 2s infinite}
+.tb-tools{display:flex;gap:6px}
+.tb-tools button,.navbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:rgba(10,20,42,.7);display:grid;place-items:center;transition:.2s}
+.tb-tools button:hover,.navbtn:hover{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 16px rgba(242,181,68,.25)}
+.tb-tools svg,.navbtn svg{width:18px;height:18px}
+@keyframes pulse{50%{opacity:.35}}
+/* ---------- stage ---------- */
+#viewport{position:fixed;inset:0;display:grid;place-items:center;z-index:1}
+#stage{width:1480px;height:860px;position:relative;transform-origin:center center;flex:none}
+.slide{position:absolute;inset:0;padding:78px 64px 70px;opacity:0;visibility:hidden;transform:translateX(-40px) scale(.985);transition:opacity .55s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .6s;display:flex;flex-direction:column}
+.slide.prev{transform:translateX(40px) scale(.985)}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .55s ease,transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.slide.active .rv{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.slide.active .rv:nth-child(2){animation-delay:.08s}.slide.active .rv:nth-child(3){animation-delay:.16s}.slide.active .rv:nth-child(4){animation-delay:.24s}.slide.active .rv:nth-child(5){animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+/* ---------- bottom nav ---------- */
+#bottombar{position:fixed;bottom:0;left:0;right:0;z-index:40;height:60px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(0deg,rgba(4,9,20,.9),transparent)}
+#dots{display:flex;gap:6px;align-items:center}
+#dots button{width:8px;height:8px;border-radius:99px;background:rgba(180,195,220,.28);transition:.3s}
+#dots button.on{width:30px;background:linear-gradient(90deg,var(--blue),var(--gold))}
+#dots button:hover{background:var(--gold2)}
+#counter{font-family:var(--mono);font-size:12px;color:var(--dim);min-width:56px;text-align:center}
+#progress{position:fixed;top:0;right:0;height:2px;background:linear-gradient(270deg,var(--gold),var(--cyan));z-index:50;transition:width .5s;box-shadow:0 0 10px var(--cyan)}
+/* ---------- overview ---------- */
+#overview{position:fixed;inset:0;z-index:60;background:rgba(3,7,16,.94);backdrop-filter:blur(14px);display:none;padding:80px 6vw 40px;overflow:auto}
+#overview.open{display:block}
+#overview h3{font-size:20px;margin-bottom:22px;color:var(--gold2)}
+#ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ovc{text-align:right;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:center;transition:.2s}
+.ovc:hover,.ovc.cur{border-color:var(--gold);background:var(--panel2)}
+.ovc .n{font-family:var(--mono);color:var(--gold);font-size:13px}
+.ovc .t{font-size:14.5px;font-weight:600}
+#lightbox{position:fixed;inset:0;z-index:70;background:rgba(2,5,12,.95);display:none;place-items:center;padding:30px;cursor:zoom-out}
+#lightbox.open{display:grid}
+#lightbox img{max-width:96vw;max-height:88vh;border-radius:10px;background:#fff;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+#lightbox p{color:var(--soft);margin-top:12px;text-align:center;font-size:14px}
+/* ---------- typography & components ---------- */
+.kicker{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.3px;color:var(--gold2);font-weight:600;margin-bottom:10px}
+.kicker .ref{font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:7px;border:1px solid rgba(242,181,68,.45);background:rgba(242,181,68,.08);color:var(--gold2)}
+.kicker .line{flex:0 0 46px;height:1px;background:linear-gradient(270deg,var(--gold),transparent)}
+h1,h2,h3,h4{font-weight:800;line-height:1.35}
+h2.t{font-size:38px;letter-spacing:-.3px;margin-bottom:8px}
+h2.t em{font-style:normal;background:linear-gradient(180deg,#FFE7A6,#F2B544 55%,#C9861E);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.t b{font-weight:800;background:linear-gradient(180deg,#9FDBFF,#3FA2FF 60%,#2165E0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--soft);line-height:1.85;max-width:1020px}
+.lead strong{color:var(--ink)}
+.card{background:linear-gradient(160deg,rgba(20,38,74,.78),rgba(9,18,38,.82));border:1px solid var(--line);border-radius:18px;padding:20px 22px;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04)}
+.card.gold{border-color:rgba(242,181,68,.35)}
+.card.blue{border-color:rgba(63,212,255,.3)}
+.card h4{font-size:17.5px;margin-bottom:6px}
+.card p,.card li{font-size:14.5px;color:var(--soft);line-height:1.8}
+.card ul{padding-right:18px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.body{flex:1;min-height:0;margin-top:18px;display:flex;flex-direction:column}
+.row{display:flex;flex-direction:row;gap:18px;min-height:0}
+.body.grid{display:grid}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--soft)}
+.chip.g{border-color:rgba(242,181,68,.4);color:var(--gold2)}
+.chip.b{border-color:rgba(63,212,255,.4);color:#9fe6ff}
+.num{font-family:var(--en);font-weight:600}
+.big{font-size:44px;font-weight:900;line-height:1.1}
+.chrome{background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(46,139,255,.25))}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:11px;border:1px solid rgba(63,212,255,.35);background:linear-gradient(180deg,rgba(46,139,255,.2),rgba(46,139,255,.06));font-size:14px;font-weight:600;transition:.18s;white-space:nowrap}
+.btn:hover{border-color:var(--cyan);box-shadow:0 0 18px rgba(63,212,255,.3);transform:translateY(-1px)}
+.btn.gold{border-color:rgba(242,181,68,.5);background:linear-gradient(180deg,rgba(242,181,68,.22),rgba(242,181,68,.06))}
+.btn.gold:hover{border-color:var(--gold2);box-shadow:0 0 18px rgba(242,181,68,.3)}
+.btn.red{border-color:rgba(244,63,94,.5);background:linear-gradient(180deg,rgba(244,63,94,.2),rgba(244,63,94,.05))}
+.btn.ghost{border-color:var(--line);background:rgba(255,255,255,.03)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:12.5px;color:var(--dim);line-height:1.7}
+.note b{color:var(--soft)}
+.tag{font-family:var(--mono);font-size:11.5px;color:var(--gold2);background:rgba(242,181,68,.1);border:1px solid rgba(242,181,68,.35);border-radius:6px;padding:1px 6px;margin-left:4px}
+.sig-inline{height:1.25em;vertical-align:-.3em;margin:0 .15em}
+.sfoot{position:absolute;bottom:20px;left:64px;right:64px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--dim);pointer-events:none}
+.sfoot img{height:20px;opacity:.85}
+.sfoot .mono{font-size:11px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;background:linear-gradient(270deg,var(--gold) 0,var(--cyan) var(--v,50%),rgba(255,255,255,.1) var(--v,50%));outline:none;direction:rtl}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--gold);box-shadow:0 0 12px rgba(242,181,68,.6);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--gold)}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;transition:.2s;font-size:14.5px;user-select:none}
+.tgl .sw{width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:.25s;flex:none}
+.tgl .sw:after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#cbd5e1;transition:.25s}
+.tgl.on{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+.tgl.on .sw{background:var(--ok)}.tgl.on .sw:after{right:21px;background:#fff}
+.tgl small{display:block;color:var(--dim);font-size:12px}
+canvas.cv{width:100%;height:100%;display:block}
+.cvwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 40%,rgba(30,70,150,.25),rgba(4,10,24,.9))}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:-1px}
+.pill-state{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-family:var(--en);font-weight:600;font-size:14px;letter-spacing:.4px;border:1px solid}
+.zoomable{cursor:zoom-in}
+.fig-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);border:1px dashed rgba(242,181,68,.4);padding:6px 12px;border-radius:10px}
+.fig-btn:hover{color:var(--gold2);border-color:var(--gold)}
+.scroll-y{overflow:auto}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+table.tb th{font-weight:700;color:var(--gold2);text-align:right;padding:8px 10px;border-bottom:1px solid rgba(242,181,68,.3);font-size:13px}
+table.tb td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--soft)}
+table.tb td.n{font-family:var(--en);color:var(--ink);direction:ltr;text-align:right}
+/* ---- s1 cover ---- */
+#s1{padding:0}
+#s1 .hero{position:absolute;inset:0;background:url(assets/hero.webp) left center/cover no-repeat}
+#s1 .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(4,9,20,.97) 0%,rgba(4,9,20,.9) 34%,rgba(4,9,20,.35) 62%,rgba(4,9,20,.15) 80%),linear-gradient(0deg,rgba(4,9,20,.9),transparent 30%)}
+#s1 .cv{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;padding:70px 80px 80px;max-width:820px}
+#s1 .cover-sig{width:660px;max-width:100%;filter:drop-shadow(0 10px 30px rgba(46,139,255,.35));margin:0 -10px 6px 0;animation:sigIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sigIn{from{opacity:0;transform:translateX(-30px);filter:blur(8px)}}
+#s1 h1{font-size:30px;line-height:1.55;font-weight:800;margin:6px 0 14px}
+#s1 h1 span{color:var(--gold2)}
+#s1 .sub{font-size:17px;color:var(--soft);line-height:1.9;margin-bottom:22px}
+#s1 .meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+#s1 .meta .chip{font-size:13px;padding:6px 12px;background:rgba(6,14,32,.75)}
+#s1 .author{display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:18px}
+#s1 .author img.lg{width:74px;height:74px;border-radius:50%;box-shadow:0 0 0 2px rgba(242,181,68,.5),0 0 30px rgba(46,139,255,.45)}
+#s1 .author small{display:block;font-size:12.5px;color:var(--dim);margin-bottom:2px}
+#s1 .author img.sg{height:54px}
+#s1 .start{margin-top:24px}
+/* ---- s2 problems ---- */
+.prob{display:flex;flex-direction:column;gap:10px}
+.prob .ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:rgba(242,181,68,.1);border:1px solid rgba(242,181,68,.35);color:var(--gold2);font-weight:900;font-size:20px;font-family:var(--en)}
+.prob.b .ico{background:rgba(63,212,255,.08);border-color:rgba(63,212,255,.35);color:#9fe6ff}
+.modes{display:flex;gap:8px}
+.modes button{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);font-size:14px;font-weight:600;background:rgba(255,255,255,.03);transition:.2s}
+.modes button.on{border-color:var(--gold);background:rgba(242,181,68,.12);color:var(--gold2)}
+/* ---- s3 core idea ---- */
+.lanes{display:grid;grid-template-columns:1fr 120px 1fr;gap:0;align-items:stretch}
+.lane{padding:26px 26px 22px}
+.lane h3{font-size:22px;margin-bottom:6px}
+.lane .freq{font-family:var(--en);font-size:13px;color:var(--dim);margin-bottom:12px}
+.divider{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.divider .bar{width:2px;flex:1;background:linear-gradient(180deg,transparent,var(--gold),transparent)}
+.divider .lock{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(242,181,68,.6);background:radial-gradient(circle,rgba(242,181,68,.25),rgba(4,9,20,.9));box-shadow:0 0 30px rgba(242,181,68,.35)}
+.tick-strip{display:flex;gap:4px;margin-top:14px;height:34px;align-items:flex-end}
+.tick-strip i{flex:1;border-radius:3px;background:rgba(63,212,255,.5);animation:tk 1.6s infinite ease-in-out}
+.tick-strip.g i{background:rgba(255,255,255,.06);animation:none}
+.tick-strip.g i.u{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+@keyframes tk{50%{transform:scaleY(.45)}}
+.quote{margin-top:22px;padding:18px 24px;border-right:3px solid var(--gold);background:linear-gradient(270deg,rgba(242,181,68,.09),transparent);font-size:19px;line-height:1.9;color:var(--ink);border-radius:4px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.four .card{padding:16px 18px}
+.four .card .k{font-size:12px;color:var(--gold2);font-weight:700;margin-bottom:4px}
+.four .card h4{font-size:16px}
+/* ---- s4 architecture ---- */
+#archSvg{width:100%;height:100%}
+.nd rect{fill:rgba(14,30,62,.92);stroke:rgba(140,170,220,.35);stroke-width:1.5;transition:.25s}
+.nd text{fill:#EEF4FF;font-size:15px;font-weight:700;font-family:Vazirmatn}
+.nd text.r{fill:#FFD98A;font-family:JBM;font-size:13px;font-weight:500}
+.nd text.s{fill:#8fa3c4;font-size:12px;font-weight:500}
+.nd{cursor:pointer}
+.nd:hover rect,.nd.on rect{stroke:#F2B544;fill:rgba(40,52,30,.0);fill:rgba(32,46,82,.98);filter:url(#glow)}
+.nd.on rect{stroke-width:2.5}
+.nd.auth rect{stroke:rgba(242,181,68,.55)}
+.ed{fill:none;stroke:rgba(110,160,240,.45);stroke-width:2}
+.ed.flow{stroke:url(#flowGrad);stroke-dasharray:6 10;animation:dash 1.2s linear infinite}
+.ed.dsh{stroke-dasharray:5 6;stroke:rgba(242,181,68,.6)}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.edl{fill:#9fb3d6;font-size:12px;font-family:Vazirmatn}
+.arch-side h3{font-size:22px;margin:6px 0 6px}
+.arch-side .refbig{font-family:var(--mono);font-size:40px;color:var(--gold2);line-height:1}
+/* ---- s5 classifier ---- */
+.pool{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1px dashed rgba(244,63,94,.35);border-radius:12px;padding:10px 6px;text-align:center;font-size:12.5px;color:var(--dim);min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:4px;transition:.25s}
+.slot.used{border-style:solid;border-color:rgba(244,63,94,.6);background:rgba(244,63,94,.07);color:var(--soft)}
+.slot.cand{border-color:var(--gold);background:rgba(242,181,68,.1);box-shadow:0 0 16px rgba(242,181,68,.25)}
+.slot b{font-family:var(--en);font-size:18px;color:var(--ink)}
+.res-line{font-size:15px;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);min-height:48px}
+.res-line.ok{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+.res-line.bad{border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.07)}
+/* ---- s6 gate ---- */
+.hist8{display:flex;gap:6px;direction:ltr}
+.hist8 button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);font-family:var(--en);font-size:13px;background:rgba(255,255,255,.04)}
+.hist8 button.same{background:rgba(63,212,255,.18);border-color:var(--cyan);color:#d8f6ff}
+.hist8 button.curr{outline:2px solid var(--gold);outline-offset:2px}
+.gateviz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100%}
+.gate{width:230px;height:230px;border-radius:50%;position:relative;display:grid;place-items:center}
+.gate svg{position:absolute;inset:0}
+.gate .center{text-align:center}
+.gate .center .big{font-size:40px}
+.verdict{font-size:19px;font-weight:800;padding:10px 18px;border-radius:14px;text-align:center;transition:.3s}
+.verdict.ok{color:#bff5df;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.5)}
+.verdict.no{color:#ffd0d8;background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.45)}
+.why{font-size:13.5px;color:var(--soft);text-align:center;line-height:1.8;min-height:48px}
+.credit{display:flex;gap:16px;justify-content:center;align-items:baseline}
+/* ---- s7 ledger ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.kpi small{display:block;font-size:12px;color:var(--dim)}
+.kpi b{font-family:var(--en);font-size:24px;font-weight:600}
+/* ---- s8 token ---- */
+.token{border-radius:20px;padding:20px 22px;background:linear-gradient(135deg,rgba(242,181,68,.18),rgba(46,139,255,.12) 60%,rgba(8,16,36,.9));border:1px solid rgba(242,181,68,.55);box-shadow:0 0 40px rgba(242,181,68,.15);position:relative;overflow:hidden;transition:.4s}
+.token:before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent,rgba(255,217,138,.12),transparent 30%);animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.token>*{position:relative}
+.token.void{filter:grayscale(1) brightness(.6);border-color:rgba(148,163,184,.4)}
+.token.void:after{content:"باطل";position:absolute;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:58px;font-weight:900;color:rgba(244,63,94,.85);border:4px solid rgba(244,63,94,.85);padding:0 22px;border-radius:12px}
+.token .fld{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:13.5px}
+.token .fld span:nth-child(odd){color:var(--dim)}
+.token .fld span:nth-child(even){font-family:var(--mono);color:var(--ink);direction:ltr;text-align:right}
+.checks{display:flex;flex-direction:column;gap:7px}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:11px;border:1px solid var(--line);font-size:14px;color:var(--soft);transition:.25s;background:rgba(255,255,255,.02)}
+.chk .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--en);font-size:12px;border:1px solid var(--line);flex:none}
+.chk.pass{border-color:rgba(52,211,153,.45);color:var(--ink)}.chk.pass .d{background:var(--ok);color:#022;border-color:var(--ok)}
+.chk.fail{border-color:rgba(244,63,94,.55);color:#ffd0d8;background:rgba(244,63,94,.08)}.chk.fail .d{background:var(--alarm);border-color:var(--alarm)}
+.chk.skip{opacity:.4}
+.genbox{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;border:1px solid rgba(63,212,255,.35);background:rgba(63,212,255,.06)}
+.genbox b{font-family:var(--en);font-size:30px;color:#bfefff}
+/* ---- s9 lifecycle ---- */
+.lc-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.lcs{padding:12px 10px;border-radius:13px;border:1px solid var(--line);text-align:center;background:rgba(255,255,255,.025);transition:.3s;font-size:13.5px;color:var(--soft)}
+.lcs .r{font-family:var(--mono);color:var(--gold2);font-size:12px;display:block;margin-bottom:3px}
+.lcs.pass{border-color:rgba(52,211,153,.5);color:var(--ink);background:rgba(52,211,153,.07)}
+.lcs.fail{border-color:rgba(244,63,94,.6);color:#ffd0d8;background:rgba(244,63,94,.09)}
+.lcs.run{border-color:var(--cyan);box-shadow:0 0 16px rgba(63,212,255,.3)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mslot{padding:16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:.35s;text-align:center}
+.mslot.active{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.08);box-shadow:0 0 22px rgba(52,211,153,.18)}
+.mslot .st{font-size:12px;color:var(--dim)}
+.mslot b{display:block;font-family:var(--en);font-size:22px;margin:4px 0}
+.counter210{display:flex;align-items:center;justify-content:center;gap:18px;padding:18px;border-radius:18px;border:1px solid rgba(242,181,68,.5);background:radial-gradient(ellipse at center,rgba(242,181,68,.14),rgba(6,12,28,.8))}
+.counter210 .v{font-family:var(--en);font-size:56px;font-weight:600;line-height:1}
+.gin{width:90px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font-family:var(--en);font-size:18px;text-align:center}
+/* ---- s10 monitor ---- */
+#fsmSvg{width:100%;height:100%}
+.st-n rect{fill:rgba(12,24,48,.9);stroke-width:2;transition:.3s}
+.st-n text{font-family:SG,Vazirmatn;font-weight:600;font-size:17px;fill:#EEF4FF}
+.st-n text.r{font-family:JBM;font-size:12px;fill:#FFD98A}
+.st-n text.fa{font-family:Vazirmatn;font-size:12.5px;fill:#9fb3d6;font-weight:500}
+.st-n.on rect{fill-opacity:1;filter:url(#glow2)}
+.fsm-e{fill:none;stroke:rgba(150,175,220,.45);stroke-width:1.8}
+.fsm-e.d{stroke-dasharray:6 6}
+.fsm-l{fill:#9fb3d6;font-size:12px;font-family:Vazirmatn}
+.tl{display:flex;gap:3px;direction:ltr;height:26px}
+.tl i{flex:1;border-radius:3px;opacity:.9}
+.ctrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctr{padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.ctr small{display:block;font-size:11.5px;color:var(--dim)}
+.ctr b{font-family:var(--en);font-size:20px}
+.wbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wbtns .btn{justify-content:flex-start;font-size:13.5px;padding:9px 12px}
+.wbtns .btn i{width:10px;height:10px;border-radius:3px;flex:none}
+/* ---- s12 chain ---- */
+.chain{display:flex;gap:10px;direction:ltr;overflow:hidden;padding:4px 2px 10px}
+.blk{flex:0 0 172px;border-radius:14px;padding:11px 12px;border:1px solid rgba(63,212,255,.35);background:rgba(12,26,54,.9);font-size:11.5px;position:relative;transition:.3s;direction:rtl}
+.blk:after{content:"";position:absolute;top:50%;left:-11px;width:11px;height:2px;background:rgba(63,212,255,.5)}
+.blk:last-child:after{display:none}
+.blk .h{font-family:var(--mono);font-size:10.5px;color:#9fe6ff;direction:ltr;text-align:left;word-break:break-all;margin-top:6px}
+.blk .row2{display:flex;justify-content:space-between;color:var(--soft);line-height:1.7}
+.blk .row2 span:last-child{font-family:var(--en);color:var(--ink)}
+.blk.bad{border-color:var(--alarm);background:rgba(60,10,22,.9);box-shadow:0 0 22px rgba(244,63,94,.35)}
+.blk.ok{border-color:rgba(52,211,153,.6)}
+.blk.tam .tv{color:var(--alarm)!important}
+.blk .o{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;margin-bottom:4px}
+.anchor{flex:0 0 120px;border-radius:14px;border:1px dashed rgba(242,181,68,.55);padding:11px;font-size:11.5px;color:var(--gold2);direction:rtl}
+.anchor .h{font-family:var(--mono);font-size:10.5px;direction:ltr;text-align:left;word-break:break-all;color:var(--gold2);margin-top:6px}
+/* ---- s13 calibration ---- */
+.cal-steps{display:flex;flex-direction:column;gap:6px}
+.cst{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);font-size:13.5px;color:var(--soft);transition:.3s;text-align:right}
+.cst .r{font-family:var(--mono);color:var(--gold2);font-size:12px;min-width:34px;padding-top:2px}
+.cst.on{border-color:var(--cyan);color:var(--ink);background:rgba(63,212,255,.07)}
+.cst.done{border-color:rgba(52,211,153,.4)}
+.sse{display:flex;gap:8px;align-items:flex-end;height:110px;direction:ltr}
+.sse div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--en);font-size:11.5px;color:var(--dim);height:100%;justify-content:flex-end}
+.sse div i{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--cyan),var(--blue3));transition:height .5s}
+.sse div.pick i{background:linear-gradient(180deg,var(--gold2),var(--gold3));box-shadow:0 0 14px rgba(242,181,68,.5)}
+.sse div.rej i{background:linear-gradient(180deg,#64748b,#334155)}
+/* ---- s14 features ---- */
+.feat{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.feat .f{font-family:var(--mono);font-size:13px;color:#9fe6ff;min-width:150px;direction:ltr;text-align:left}
+.feat p{font-size:13px;color:var(--soft);line-height:1.6}
+.qbar{height:14px;border-radius:9px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;direction:ltr}
+.qbar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;transition:width .4s,background .4s}
+.qbar:after{content:"";position:absolute;top:-3px;bottom:-3px;left:68.36%;width:2px;background:var(--gold)}
+.fp{display:flex;height:30px;border-radius:9px;overflow:hidden;direction:ltr}
+.fp div{display:grid;place-items:center;font-family:var(--en);font-size:11px;color:#04101f;font-weight:600}
+/* ---- s15/16 evidence ---- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{padding:8px 14px;border-radius:11px;border:1px solid var(--line);font-size:14px;font-weight:600;background:rgba(255,255,255,.03);transition:.2s}
+.tabs button.on{border-color:var(--gold);color:var(--gold2);background:rgba(242,181,68,.1)}
+.tabpane{display:none;flex:1;min-height:0}
+.tabpane.on{display:flex;gap:18px}
+.hbar{display:flex;flex-direction:column;gap:10px}
+.hb{display:grid;grid-template-columns:190px 1fr 70px;align-items:center;gap:10px;font-size:13.5px}
+.hb .tr{height:22px;border-radius:7px;background:rgba(255,255,255,.05);position:relative;overflow:hidden;direction:ltr}
+.hb .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.hb .v{font-family:var(--en);font-weight:600;text-align:left;direction:ltr}
+.gauge-row{display:flex;gap:16px;align-items:center}
+.ring{width:150px;height:150px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--en);font-size:28px}
+.meter{height:16px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden;direction:ltr;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.meter.g i{background:linear-gradient(90deg,var(--gold3),var(--gold2))}
+.hw-k{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--soft);margin-bottom:6px}
+.hw-k b{font-family:var(--en);font-size:20px;color:var(--ink)}
+.range-viz{position:relative;height:56px;direction:ltr;margin-top:8px}
+.range-viz .ax{position:absolute;left:0;right:0;top:26px;height:2px;background:rgba(255,255,255,.12)}
+.range-viz .rg{position:absolute;top:20px;height:14px;border-radius:7px;background:rgba(63,212,255,.25);border:1px solid var(--cyan)}
+.range-viz .mk{position:absolute;top:10px;width:2px;height:34px;background:var(--gold)}
+.range-viz .lb{position:absolute;top:40px;font-family:var(--en);font-size:11px;color:var(--dim);transform:translateX(-50%)}
+.honest{border-color:rgba(250,204,21,.45)!important;background:linear-gradient(160deg,rgba(250,204,21,.08),rgba(9,18,38,.85))!important}
+.honest h4{color:#fde68a}
+/* ---- s17 prior art ---- */
+.pa{display:flex;flex-direction:column;gap:8px;padding:16px 18px}
+.pa .id{font-family:var(--en);font-size:15px;color:var(--gold2);direction:ltr;text-align:right}
+.pa .ttl{font-family:var(--en);font-size:12.5px;color:var(--dim);direction:ltr;text-align:right}
+.pa .has{font-size:13px;color:var(--soft);line-height:1.75}
+.pa .diff{font-size:13px;color:var(--ink);line-height:1.75;border-top:1px dashed var(--line);padding-top:8px}
+.pa .diff b{color:#9fe6ff}
+/* ---- s18 claims ---- */
+#claimSvg{width:100%;height:100%}
+.cn circle{fill:rgba(12,26,54,.95);stroke:rgba(140,170,220,.45);stroke-width:1.6;transition:.25s}
+.cn.ind circle{stroke:#F2B544;stroke-width:2.4}
+.cn text{font-family:SG;font-weight:600;font-size:17px;fill:#EEF4FF;text-anchor:middle;dominant-baseline:central}
+.cn{cursor:pointer}
+.cn.on circle{fill:rgba(242,181,68,.25);stroke:#FFD98A;filter:url(#glow3)}
+.cl{stroke:rgba(140,170,220,.35);stroke-width:1.6;fill:none}
+.cl.on{stroke:#F2B544;stroke-width:2.4}
+.claim-text{font-size:15px;line-height:2;color:var(--soft)}
+.claim-text b{color:var(--ink)}
+/* ---- s19 / s20 ---- */
+.lim{display:flex;gap:14px;align-items:flex-start}
+.lim .n{font-family:var(--en);font-size:26px;font-weight:600;color:#fde68a;line-height:1}
+.timeline{display:flex;align-items:flex-start;gap:0;position:relative;margin:10px 0 6px}
+.timeline:before{content:"";position:absolute;top:15px;right:5%;left:5%;height:2px;background:linear-gradient(270deg,var(--gold),var(--cyan))}
+.tlp{flex:1;text-align:center;position:relative;font-size:13.5px;color:var(--soft)}
+.tlp i{display:block;width:16px;height:16px;border-radius:50%;margin:8px auto 10px;background:var(--bg);border:3px solid var(--gold);box-shadow:0 0 12px rgba(242,181,68,.6)}
+.tlp.now i{border-color:var(--cyan);box-shadow:0 0 14px var(--cyan);animation:pulse 1.6s infinite}
+.tlp b{display:block;font-family:var(--en);color:var(--ink);font-size:15px}
+.endsig{display:flex;flex-direction:column;align-items:center;gap:6px}
+.endsig img.x{width:560px;max-width:100%;filter:drop-shadow(0 10px 30px rgba(46,139,255,.4))}
+.endsig img.s{height:82px}
+.endsig img.l{width:110px;height:110px;border-radius:50%;box-shadow:0 0 0 2px rgba(242,181,68,.5),0 0 40px rgba(46,139,255,.5)}
+/* ---------- flow (mobile) mode ---------- */
+body.flowmode{overflow:auto}
+body.flowmode #viewport{position:static;display:block}
+body.flowmode #stage{width:100%;height:auto;transform:none!important}
+body.flowmode .slide{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;padding:84px 16px 44px;min-height:auto;border-bottom:1px solid var(--line)}
+body.flowmode .slide .rv{animation:none}
+body.flowmode #s1{min-height:100svh;padding:0}
+body.flowmode #s1 .cv{padding:90px 20px 40px;justify-content:flex-end;min-height:100svh}
+body.flowmode #s1 .hero{background-position:20% center}
+body.flowmode #s1 .hero:after{background:linear-gradient(0deg,rgba(4,9,20,.98) 0%,rgba(4,9,20,.88) 52%,rgba(4,9,20,.35) 85%)}
+body.flowmode #s1 h1{font-size:21px}
+body.flowmode #s1 .sub{font-size:15px}
+body.flowmode #s1 .author img.sg{height:40px}
+body.flowmode h2.t{font-size:25px}
+body.flowmode .lead{font-size:15.5px}
+body.flowmode .grid.g2,body.flowmode .grid.g3,body.flowmode .grid.g4,body.flowmode .four,body.flowmode .kpis{grid-template-columns:1fr}
+body.flowmode .kpis{grid-template-columns:1fr 1fr}
+body.flowmode .row{flex-direction:column}
+body.flowmode .row>*{flex:none!important;width:100%!important}
+body.flowmode .lanes{grid-template-columns:1fr}
+body.flowmode .divider{flex-direction:row;padding:10px 0}
+body.flowmode .divider .bar{height:2px;width:auto;flex:1;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+body.flowmode .body{margin-top:14px}
+body.flowmode .tabpane.on{flex-direction:column}
+body.flowmode .hb{grid-template-columns:110px 1fr 54px;font-size:12.5px}
+body.flowmode .lc-steps{grid-template-columns:1fr 1fr}
+body.flowmode .sfoot{display:none}
+body.flowmode #bottombar{display:none}
+body.flowmode .tb-status{display:none}
+body.flowmode .cvh{height:300px!important}
+body.flowmode .svgh{height:auto!important}
+body.flowmode .wbtns{grid-template-columns:1fr}
+body.flowmode .token .fld{grid-template-columns:120px 1fr;font-size:12.5px}
+body.flowmode .chain{overflow-x:auto}
+body.flowmode .endsig img.x{width:100%}
+body.flowmode .pool{grid-template-columns:repeat(2,1fr)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas><div class="vignette"></div>
+<div id="progress"></div>
+<header id="topbar">
+  <div class="tb-brand"><img class="logo" src="assets/main-logo.webp" alt="لوگوی سالار فرزانه"><img class="sig" src="assets/xsfense-signature.webp" alt="X-SFense PRO"></div>
+  <div class="tb-status"><i></i>اظهارنامه ثبت اختراع <span class="num ltr">140550140003007537</span> · در مرحله رفع نقص</div>
+  <div class="tb-tools">
+    <button id="btnOv" title="فهرست اسلایدها (O)" aria-label="فهرست اسلایدها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+    <button id="btnFs" title="تمام‌صفحه (F)" aria-label="تمام‌صفحه"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</header>
+<div id="viewport"><div id="stage">
+
+<!-- ============ 1 COVER ============ -->
+<section class="slide" id="s1" data-title="X‑SFense PRO">
+  <div class="hero"></div>
+  <div class="cv">
+    <div class="kicker rv"><span class="line"></span>ارائه تعاملی اختراع</div>
+    <img class="cover-sig" src="assets/xsfense-signature.webp" alt="X-SFense PRO">
+    <h1 class="rv">دستگاه پایش وضعیت تطبیقی با <span>یادگیری مبتنی بر شواهد و بودجه اعتماد</span>، چرخه عمر مدل احرازهویت‌شده و نظارت بر رانش تجمعی</h1>
+    <p class="sub rv">پایشگری کنار حسگر که با تغییرهای بی‌خطر ماشین همراه می‌شود، اما <strong>حق تغییر مدل مرجع</strong> را فقط با شواهد، بودجه اعتماد و در یک محدوده قابل‌ممیزی به دست می‌آورد.</p>
+    <div class="meta rv">
+      <span class="chip g">اظهارنامه ثبت اختراع · <span class="num ltr">140550140003007537</span></span>
+      <span class="chip">تاریخ تقدیم · <span class="num">۱۴۰۵/۰۸/۲۵</span></span>
+      <span class="chip b">وضعیت · در مرحله رفع نقص</span>
+      <span class="chip">۱۴ ادعا · ۵ شکل</span>
+    </div>
+    <div class="author rv">
+      <img class="lg" src="assets/main-logo.webp" alt="لوگوی سالار فرزانه">
+      <div><small>مخترع · طراحی و توسعه</small><img class="sg" src="assets/salar.webp" alt="Salar Farzaneh"></div>
+    </div>
+    <div class="start rv"><button class="btn gold" onclick="window.__go(1)">شروع ارائه <span class="ltr">←</span></button> <span class="note" style="margin-right:10px">کلیدهای جهت، سوایپ یا چرخ ماوس · <b>O</b> فهرست · <b>F</b> تمام‌صفحه</span></div>
+  </div>
+</section>
+
+<!-- ============ 2 PROBLEM ============ -->
+<section class="slide" id="s2" data-title="سه مسئله عملی">
+  <div class="kicker rv"><span class="line"></span>مشکل فنی</div>
+  <h2 class="t rv">پایش کنار حسگر، با <em>سه مسئله</em> تکرارشونده</h2>
+  <p class="lead rv">پایش وضعیت تجهیزات دوّار (موتور، پمپ، فن، کمپرسور، گیربکس) روزبه‌روز بیشتر روی ریزکنترلرهای ارزانِ نزدیک حسگر اجرا می‌شود. این سه مسئله در عمل مدام تکرار می‌شوند:</p>
+  <div class="body row">
+    <div class="grid" style="flex:0 0 520px;grid-template-rows:repeat(3,1fr);gap:12px">
+      <div class="card gold prob rv"><div style="display:flex;gap:12px;align-items:center"><div class="ico">الف</div><h4>آلارم کاذب ناشی از تغییر بی‌خطر</h4></div><p>ماشین چند حالت کاری مجاز دارد و قرائت حسگر به دلایل بی‌خطر (دما، حساسیت حسگر، جاافتادن قطعات) آهسته رانش می‌کند. خط مبنای ثابت یا آلارم کاذب می‌دهد یا نسبت به عیب واقعی بی‌حس می‌شود.</p></div>
+      <div class="card gold prob rv"><div style="display:flex;gap:12px;align-items:center"><div class="ico">ب</div><h4>تطبیق ناامن</h4></div><p>اگر دستگاه مرجعش را از داده بدون برچسب به‌روز کند، عیب‌های آهسته، نمونه‌های مبهم و داده مخدوش یا مهاجم کم‌کم «عادی» می‌شوند. معمولاً برای سرعت، دامنه و تأیید لازم برای حرکت مرجع کران صریحی نیست.</p></div>
+      <div class="card blue prob b rv"><div style="display:flex;gap:12px;align-items:center"><div class="ico">ج</div><h4>امنیت و ردیابی چرخه عمر</h4></div><p>دستگاهی که هم محلی تطبیق می‌یابد و هم به‌روزرسانی می‌گیرد، به یک «نسخه مدل» واحد، حفاظت در برابر بازگشت و سابقه‌ای از «چه چیزی، کِی و بر چه اساسی تغییر کرد» نیاز دارد.</p></div>
+    </div>
+    <div class="card" style="flex:1;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h4>یک رانش بی‌خطر، سه رفتار</h4><span class="chip">نمایش مفهومی</span></div>
+      <div class="modes" id="pModes"><button data-m="0" class="on">خط مبنای ثابت</button><button data-m="1">خودآموزی آزاد</button><button data-m="2">تطبیق دروازه‌دار</button></div>
+      <div class="cvwrap cvh" style="flex:1"><canvas class="cv" id="pCv"></canvas></div>
+      <div class="legend"><span><i style="background:#3FD4FF"></i>سیگنال (رانش بی‌خطر، سپس عیب واقعی)</span><span><i style="background:#F2B544"></i>مرجع/مرز</span><span><i style="background:#F43F5E"></i>آلارم</span></div>
+      <p class="note" id="pNote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 CORE IDEA ============ -->
+<section class="slide" id="s3" data-title="ایده محوری">
+  <div class="kicker rv"><span class="line"></span>هسته اختراع</div>
+  <h2 class="t rv">جداکردن <em>«اختیار تغییر مدل»</em> از <b>«عمل دسته‌بندی»</b></h2>
+  <div class="body">
+    <div class="card lanes rv" style="padding:0">
+      <div class="lane">
+        <h3 style="color:#9fe6ff">دسته‌بندی · هر پنجره</h3>
+        <div class="freq">CLASSIFY · every window</div>
+        <p class="lead" style="font-size:15.5px">هر پنجره حسگر با نمونه‌های مرجع سنجیده و «پذیرفته» یا «ناشناخته» می‌شود. این کار مدل را <strong>تغییر نمی‌دهد</strong>.</p>
+        <div class="tick-strip" id="tsA"></div>
+      </div>
+      <div class="divider"><div class="bar"></div><div class="lock"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFD98A" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div><div class="bar"></div></div>
+      <div class="lane">
+        <h3 style="color:var(--gold2)">اختیار تغییر · فقط با مجوز</h3>
+        <div class="freq">AUTHORITY · rare, earned, audited</div>
+        <p class="lead" style="font-size:15.5px">مدل مرجع فقط با <strong>بازخرید توکن</strong> تغییر می‌کند؛ توکنی که با شواهد و بودجه اعتماد صادر می‌شود و به نسل مدل بسته است.</p>
+        <div class="tick-strip g" id="tsB"></div>
+      </div>
+    </div>
+    <div class="quote rv">هدف اختراع این است که مدل مرجع فقط با شواهد تأییدکننده و در حدِ بودجه اعتمادِ رو‌به‌زوال اجازه تغییر بیابد و این تغییر در یک پوشش رانش تجمعی و قابل‌ممیزی محدود بماند.</div>
+    <div class="four rv">
+      <div class="card"><div class="k">چه کسی اجازه می‌دهد؟</div><h4>دروازه شواهد <span class="tag">24</span></h4><p>تأیید زمانی، حاشیه، فاصله ایمنی، کیفیت</p></div>
+      <div class="card"><div class="k">چقدر سریع؟</div><h4>دفتر اعتماد</h4><p>اعتبار محدود، زوال خطی، هزینه ثابت</p></div>
+      <div class="card"><div class="k">تا کجا؟</div><h4>پوشش رانش تجمعی</h4><p>حداکثر جابه‌جایی از مرجع راه‌اندازی</p></div>
+      <div class="card"><div class="k">چه کسی ثبت می‌کند؟</div><h4>نسل مشترک + گزارش <span class="tag">210</span><span class="tag">34</span></h4><p>یک شمارنده، یک زنجیره ضد دست‌کاری</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 ARCHITECTURE ============ -->
+<section class="slide" id="s4" data-title="معماری دستگاه — شکل ۱">
+  <div class="kicker rv"><span class="line"></span>شکل ۱ · نمودار بلوکی و جریان داده</div>
+  <h2 class="t rv">از پنجره حسگر تا <em>وضعیت</em> و <b>گزارش</b></h2>
+  <div class="body row">
+    <div class="card rv svgh" style="flex:1;padding:10px">
+      <svg id="archSvg" viewBox="0 0 980 560" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="card gold arch-side rv" style="flex:0 0 360px;display:flex;flex-direction:column;gap:8px">
+      <div class="refbig" id="aRef">10</div>
+      <h3 id="aTitle"></h3>
+      <p id="aDesc" style="font-size:14.5px;color:var(--soft);line-height:1.9"></p>
+      <ul id="aList" style="font-size:13.5px;color:var(--soft);line-height:1.9;padding-right:18px"></ul>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <p class="note">روی هر بلوک بزنید. یکپارچگی سیگنال <span class="tag">12</span> و استخراج ویژگی <span class="tag">14</span> <b>موازی</b> اجرا می‌شوند؛ کیفیت مستقل از مدل مرجع ساخته می‌شود.</p>
+        <button class="fig-btn" data-fig="1">مشاهده شکل رسمی ۱ اظهارنامه</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 CLASSIFY ============ -->
+<section class="slide" id="s5" data-title="دسته‌بندی و قرنطینه">
+  <div class="kicker rv"><span class="line"></span>دسته‌بندی‌کننده <span class="ref">18</span> · استخر ناشناخته <span class="ref">22</span></div>
+  <h2 class="t rv">هرچه بیرون همه مرزهاست <em>قرنطینه</em> می‌شود، نه یادگیری</h2>
+  <div class="body row">
+    <div class="cvwrap rv cvh" style="flex:1"><canvas class="cv" id="cCv"></canvas>
+      <div style="position:absolute;top:12px;right:14px" class="chip">برای افزودن نمونه، روی صفحه بزنید</div>
+      <div style="position:absolute;bottom:12px;right:14px" class="note">نمایش دوبعدی مفهومی؛ مدل نمونه تا ۱۶ بُعد، ۸ رده و ۴ نمونه مرجع در هر رده</div>
+    </div>
+    <div class="card rv" style="flex:0 0 430px;display:flex;flex-direction:column;gap:12px">
+      <div class="res-line" id="cRes">نمونه‌ای انتخاب نشده است.</div>
+      <div><div class="note" style="margin-bottom:4px"><b>قاعده پذیرش</b></div>
+        <p style="font-size:14px;color:var(--soft);line-height:1.9">فاصله مربع وزنی تا نزدیک‌ترین نمونه مرجع: <span class="mono" style="font-size:12.5px">Σ(z−μ)²·1024/σ²</span><br>پذیرش اگر فاصله ≤ آستانه <span class="mono" style="font-size:12.5px">T=(r̄+3m+2)²</span></p></div>
+      <div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:14.5px">استخر حالت ناشناخته · ۴ شکاف</b><span class="note">ارتقا در ۱۶ برخورد</span></div>
+        <div class="pool" id="cPool"></div></div>
+      <div class="btns"><button class="btn" id="cSpray">پاشیدن ۸ نمونه در یک ناحیه ناشناخته</button><button class="btn gold" id="cPromote" disabled>ارتقا با فرمان اپراتور</button><button class="btn ghost" id="cReset">از نو</button></div>
+      <p class="note">نامزد هرگز خودبه‌خود عضو مدل نمی‌شود. ارتقا با همان مقیاس ثابت <span class="num">۵۱۲</span> و همان آستانه پیوستن ساخته می‌شود تا نمونه‌های سازنده‌اش را بپذیرد (مثال ۳: پذیرش از <span class="num">۱۷٫۲٪</span> به <span class="num">۸۱٫۲٪</span>).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 EVIDENCE GATE ============ -->
+<section class="slide" id="s6" data-title="دروازه شواهد">
+  <div class="kicker rv"><span class="line"></span>مرحله شواهد <span class="ref">24</span> · شکل ۲ <span class="ref">100–108</span></div>
+  <h2 class="t rv">یادگیری فقط وقتی <em>شواهد</em> اجازه بدهد</h2>
+  <div class="body row">
+    <div class="card rv" style="flex:0 0 500px;display:flex;flex-direction:column;gap:10px">
+      <div class="tgl" data-k="t" style="cursor:default;flex-direction:column;align-items:stretch">
+        <div style="display:flex;justify-content:space-between;width:100%"><div><b>تأیید زمانی</b><small>دست‌کم ۳ از ۸ نتیجه اخیر (با احتساب جاری) همان رده باشند · روی خانه‌ها بزنید</small></div><span class="chip" id="gT">—</span></div>
+        <div class="hist8" id="gHist" style="margin-top:8px;justify-content:flex-end"></div>
+      </div>
+      <div class="tgl" data-k="m"><div><b>حاشیه</b><small>فاصله دومین نمونه دست‌کم ۲۵۶ بیشتر از نزدیک‌ترین</small></div><span class="sw"></span></div>
+      <div class="tgl" data-k="s"><div><b>فاصله ایمنی</b><small>آستانه دست‌کم ۱۰۲۴ از فاصله نمونه بیشتر باشد</small></div><span class="sw"></span></div>
+      <div class="tgl" style="cursor:default;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between"><div><b>کیفیت حسگر</b><small>از مرحله مستقل یکپارچگی سیگنال · کف ۷۰۰ از ۱۰۲۴</small></div><span class="num" id="gQv">820</span></div><input type="range" id="gQ" min="0" max="1024" value="820" style="margin-top:8px"></div>
+      <div class="tgl" style="cursor:default;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between"><div><b>اعتماد زوال‌یافته نمونه مرجع</b><small>کف یادگیری/بلوغ ۲۰۰</small></div><span class="num" id="gTrv">260</span></div><input type="range" id="gTr" min="0" max="1024" value="260" style="margin-top:8px"></div>
+    </div>
+    <div class="card gold rv" style="flex:1">
+      <div class="gateviz">
+        <div class="gate"><svg viewBox="0 0 230 230" id="gRing"></svg><div class="center"><div class="note">شروط برقرار</div><div class="big chrome num" id="gK">0/4</div></div></div>
+        <div class="verdict no" id="gV">توکن صادر نمی‌شود</div>
+        <div class="why" id="gWhy"></div>
+        <div class="credit"><span class="note">اعتبار این نمونه برای دفتر اعتماد</span><span class="big num chrome" style="font-size:34px" id="gG">g = 4</span><span class="note mono">g = 4 + 8k ≤ 36</span></div>
+        <p class="note" style="text-align:center;max-width:560px">قاعده دقیق: تعداد شروط دست‌کم <b>۳</b>، <b>تأیید زمانی و کیفیت هر دو اجباری</b>، و اعتماد زوال‌یافته پیش از این نمونه دست‌کم برابر کف یادگیری. شرط بلوغ جدا ارزیابی می‌شود و در شمار شواهد نیست.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 TRUST LEDGER ============ -->
+<section class="slide" id="s7" data-title="دفتر اعتماد">
+  <div class="kicker rv"><span class="line"></span>دفتر اعتماد · Trust Ledger <span class="ref">104–106</span></div>
+  <h2 class="t rv">بودجه‌ای که با شواهد <em>پر</em>، با زمان <b>خالی</b> و با هر تغییر <em>خرج</em> می‌شود</h2>
+  <div class="body row">
+    <div class="card rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+      <div class="kpis">
+        <div class="kpi"><small>نمونه کاملاً تأییدشده</small><b id="lS">0</b></div>
+        <div class="kpi"><small>به‌روزرسانی اعمال‌شده</small><b id="lU" style="color:var(--gold2)">0</b></div>
+        <div class="kpi"><small>نمونه به ازای هر به‌روزرسانی</small><b id="lR">—</b></div>
+        <div class="kpi"><small>اعتماد زوال‌یافته فعلی</small><b id="lT">0</b></div>
+      </div>
+      <div class="cvwrap cvh" style="flex:1"><canvas class="cv" id="lCv"></canvas></div>
+      <div class="btns"><button class="btn gold" id="lPlay">▶ جریان نمونه‌های تأییدشده</button><button class="btn" id="lIdle">⏸ بی‌کاری طولانی (۴۰۰ دوره)</button><button class="btn ghost" id="lReset">از نو</button>
+        <label class="chip" style="cursor:pointer"><input type="checkbox" id="lFree" style="margin-left:6px">مقایسه با خودآموزی آزاد</label></div>
+    </div>
+    <div class="card gold rv" style="flex:0 0 400px;display:flex;flex-direction:column;gap:14px">
+      <h4>سه قاعده، یک سقف ساختاری</h4>
+      <div><div class="note">اعتبار هر نمونه تأییدشده</div><div class="mono chrome" style="font-size:22px">g = 4 + 8k ≤ 36</div></div>
+      <div><div class="note">زوال خطی در زمان ثابت (λ = ۱ در هر دوره)</div><div class="mono chrome" style="font-size:19px">τ_dec = max(0, τ − (e − e_τ)·λ)</div></div>
+      <div><div class="note">هزینه هر بازخرید</div><div class="mono chrome" style="font-size:22px">τ ← max(0, τ_dec − 96)</div></div>
+      <p style="font-size:14.5px;color:var(--soft);line-height:1.9">چون هزینه <span class="num">۹۶</span> از بیشینه اعتبار تک‌نمونه <span class="num">۳۶</span> بیشتر است، هر نمونه مرجع حداکثر حدود <strong style="color:var(--gold2)">یک بار به ازای ۲٫۷ نمونه کاملاً تأییدشده</strong> تغییر می‌کند و پس از بی‌کاری طولانی هیچ به‌روزرسانی نمی‌گیرد. اعتماد میان نمونه‌های مرجع منتقل نمی‌شود.</p>
+      <p class="note">نرخ‌محدودی ساختاری است و به ساعت وابسته نیست. محاسبه با یک تفریق و یک ضرب ۶۴بیتی، مستقل از تعداد دوره‌های سپری‌شده.</p>
+    </div>
+  </div>
+</section>
+<!-- ============ 8 TOKEN ============ -->
+<section class="slide" id="s8" data-title="توکن یادگیری">
+  <div class="kicker rv"><span class="line"></span>صدور <span class="ref">110</span> · بازخرید <span class="ref">112</span> · به‌روزرسانی <span class="ref">114</span></div>
+  <h2 class="t rv">صدور توکن ≠ تغییر مدل؛ فقط <em>بازخرید</em> مدل را تغییر می‌دهد</h2>
+  <div class="body row">
+    <div style="flex:0 0 470px;display:flex;flex-direction:column;gap:12px" class="rv">
+      <div class="genbox"><span class="note">نسل جاری مدل</span><b id="tGen">7</b><span class="note" style="margin-right:auto">هر تغییر موفق: G ← G + 1</span></div>
+      <div class="token" id="tTok">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:17px">توکن یادگیری</b><span class="chip g" id="tTokSt">—</span></div>
+        <div class="fld" id="tFld"></div>
+      </div>
+      <p class="note">توکن به نسل مدل هنگام صدور، شناسه نزدیک‌ترین نمونه و <b>اثر انگشت ۶۴بیتی همان بردار</b> بسته است.</p>
+    </div>
+    <div class="card rv" style="flex:1;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h4>هفت آزمون بازخرید، به ترتیب</h4><span class="chip" id="tOut">—</span></div>
+      <div class="checks" id="tChecks"></div>
+      <div class="btns" style="margin-top:auto">
+        <button class="btn gold" id="tIssue">صدور توکن برای نمونه شایسته</button>
+        <button class="btn" id="tRedeem">بازخرید با همان بردار</button>
+        <button class="btn red" id="tWrong">بازخرید با بردار دیگر</button>
+        <button class="btn red" id="tReplay">بازپخش توکن قبلی</button>
+        <button class="btn ghost" id="tRemote">تغییر مدل از راه دور (نسل +۱)</button>
+      </div>
+      <p class="note">اگر هر آزمون رد شود، مدل بدون تغییر می‌ماند و یک کد منفی مشخص برمی‌گردد. پس از هر تغییر، همه توکن‌های قبلی نسل قدیمی دارند و رد می‌شوند (حفاظت در برابر بازپخش).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 LIFECYCLE ============ -->
+<section class="slide" id="s9" data-title="چرخه عمر مدل — شکل ۳">
+  <div class="kicker rv"><span class="line"></span>شکل ۳ · به‌روزرسانی احرازهویت‌شده <span class="ref">36</span> · شمارنده نسل مشترک <span class="ref">210</span></div>
+  <h2 class="t rv">یک شمارنده برای همه تغییرات: <em>محلی</em> و <b>راه‌دور</b></h2>
+  <div class="body" style="gap:16px">
+    <div class="lc-steps rv" id="lcSteps">
+      <div class="lcs" data-i="0"><span class="r">200</span>پاکت احرازهویت‌شده<br><small class="note">سرآیند ۳۲ بایتی + بار + HMAC‑SHA256</small></div>
+      <div class="lcs" data-i="1"><span class="r">202</span>سنجش برچسب و سرآیند<br><small class="note">مقایسه در زمان ثابت</small></div>
+      <div class="lcs" data-i="2"><span class="r">204</span>مقایسه نسل<br><small class="note">نسل پاکت &gt; نسل فعال</small></div>
+      <div class="lcs" data-i="3"><span class="r">206</span>رمزگشایی در شکاف غیرفعال + خودآزمایی<br><small class="note">بررسی مرز هر فیلد</small></div>
+      <div class="lcs" data-i="4"><span class="r">208</span>تعویض شکاف فعال<br><small class="note">فقط پس از موفقیت</small></div>
+    </div>
+    <div class="row" style="flex:1">
+      <div class="card rv" style="flex:0 0 420px;display:flex;flex-direction:column;gap:12px">
+        <h4>ارسال پاکت مدل از راه دور</h4>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="note">نسل سرآیند پاکت</span><input class="gin" type="number" id="lcG" value="13"><span class="note">نسل فعال دستگاه: <b class="num" id="lcCur">12</b></span></div>
+        <div class="tgl on" id="lcTag"><div><b>برچسب HMAC معتبر</b><small>کلید پیش‌مشترک، روی سرآیند و بار</small></div><span class="sw"></span></div>
+        <div class="tgl on" id="lcSelf"><div><b>خودآزمایی ساختاری موفق</b><small>ابعاد، رده‌ها، مقیاس در [۱، ۲²⁰]، اعتماد در [۰، ۱۰۲۴]، آستانه غیرصفر</small></div><span class="sw"></span></div>
+        <button class="btn gold" id="lcSend">ارسال پاکت</button>
+        <div class="res-line" id="lcRes">منتظر پاکت.</div>
+      </div>
+      <div class="card gold rv" style="flex:1;display:flex;flex-direction:column;gap:14px">
+        <div class="counter210"><div style="text-align:center"><div class="note">شمارنده نسل مشترک <span class="tag">210</span></div><div class="v chrome" id="lcV">12</div></div></div>
+        <div class="btns" style="justify-content:center"><button class="btn" id="lcLocal">تطبیق محلی <span class="tag">212</span></button><button class="btn" id="lcSeed">بذرگذاری / ارتقای حالت ناشناخته <span class="tag">214</span></button></div>
+        <div class="slots"><div class="mslot active" id="slA"><div class="st">شکاف A</div><b id="slAg">G12</b><div class="st" id="slAs">فعال</div></div><div class="mslot" id="slB"><div class="st">شکاف B</div><b id="slBg">—</b><div class="st" id="slBs">غیرفعال</div></div></div>
+        <p class="note">پیامد: توکنی که پیش از به‌روزرسانی احرازهویت‌شده صادر شده، بعد از آن باطل است؛ و پاکتی که تطبیق محلی شمارنده را از آن جلو برده باشد رد می‌شود. امتحان کنید: یک بار «تطبیق محلی» بزنید و همان پاکت را دوباره بفرستید.</p>
+        <button class="fig-btn" data-fig="3" style="align-self:flex-start">مشاهده شکل رسمی ۳</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 MONITOR ============ -->
+<section class="slide" id="s10" data-title="پایشگر — شکل ۴">
+  <div class="kicker rv"><span class="line"></span>شکل ۴ · پایشگر <span class="ref">30</span> · وضعیت‌ها <span class="ref">300–310</span></div>
+  <h2 class="t rv">از نسبت انحراف تا <em>وضعیت</em>، با پایداری و <b>پسماند</b></h2>
+  <div class="body row">
+    <div class="card rv svgh" style="flex:1;padding:10px;display:flex;flex-direction:column;gap:8px">
+      <svg id="fsmSvg" viewBox="0 0 900 430" preserveAspectRatio="xMidYMid meet"></svg>
+      <div><div class="note" style="margin-bottom:4px">آخرین پنجره‌ها (چپ = قدیمی‌تر)</div><div class="tl" id="mTl"></div></div>
+    </div>
+    <div class="card rv" style="flex:0 0 430px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span class="note">وضعیت فعلی</span><span class="pill-state" id="mState">HEALTHY</span></div>
+      <div class="ctrs"><div class="ctr"><small>پیاپی بیرون مرز</small><b id="mO">0</b><small>WARNING در w=۳</small></div><div class="ctr"><small>پیاپی ρ &gt; ۲۰۴۸</small><b id="mA">0</b><small>ALARM در a=۳</small></div><div class="ctr"><small>پیاپی سالم</small><b id="mH">0</b><small>پاک‌شدن در r=۵</small></div></div>
+      <div class="note"><b>یک پنجره بفرستید:</b></div>
+      <div class="wbtns">
+        <button class="btn ghost" data-w="h"><i style="background:var(--ok)"></i>سالم · ρ &lt; ۸۰۰</button>
+        <button class="btn ghost" data-w="e"><i style="background:var(--watch)"></i>پذیرفته · ρ ≥ ۸۰۰</button>
+        <button class="btn ghost" data-w="o"><i style="background:var(--warn)"></i>بیرون مرز · ρ ≤ ۲۰۴۸</button>
+        <button class="btn ghost" data-w="a"><i style="background:var(--alarm)"></i>بیرون مرز · ρ &gt; ۲۰۴۸</button>
+        <button class="btn ghost" data-w="q"><i style="background:var(--trans)"></i>کیفیت زیر کف</button>
+        <button class="btn ghost" data-w="f"><i style="background:#be123c"></i>پذیرش با رده امضای عیب</button>
+        <button class="btn ghost" data-w="d"><i style="background:var(--drift)"></i>رسیدن به حد پوشش رانش</button>
+        <button class="btn ghost" id="mBoot"><i style="background:#fff"></i>راه‌اندازی مجدد (اقدام انسانی)</button>
+      </div>
+      <div class="btns"><button class="btn gold" id="mScen">▶ سناریوی کامل</button><button class="btn ghost" id="mRst">از نو</button></div>
+      <p class="note" id="mWhy">ρ = √δ/√T در Q10؛ ۱۰۲۴ یعنی روی مرز. سلامت = max(0, 1024 − ρ).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 DRIFT ENVELOPE ============ -->
+<section class="slide" id="s11" data-title="پوشش رانش تجمعی">
+  <div class="kicker rv"><span class="line"></span>پوشش رانش تجمعی · DRIFT_LIMIT <span class="ref">310</span></div>
+  <h2 class="t rv">دفتر اعتماد می‌گوید <em>«چه‌قدر سریع»</em>؛ پوشش رانش می‌گوید <b>«تا کجا»</b></h2>
+  <div class="body row">
+    <div class="cvwrap rv cvh" style="flex:1"><canvas class="cv" id="dCv"></canvas></div>
+    <div class="card gold rv" style="flex:0 0 420px;display:flex;flex-direction:column;gap:14px">
+      <div><div class="hw-k"><span>جابه‌جایی تجمعی از مرکز راه‌اندازی‌شده</span><b id="dDisp">0.00 r</b></div><div class="meter g"><i id="dBar"></i></div><div class="note" style="margin-top:4px">به واحد شعاع مرز راه‌اندازی‌شده · حد پیش‌فرض: دو شعاع</div></div>
+      <div><div class="hw-k"><span>سرعت رانش بی‌خطر</span><b id="dSpv">متوسط</b></div><input type="range" id="dSp" min="1" max="10" value="4"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><span class="note">وضعیت نمونه مرجع</span><span class="pill-state" id="dSt" style="color:var(--ok);border-color:var(--ok)">در حال تطبیق</span></div>
+      <div class="btns"><button class="btn gold" id="dPlay">▶ اجرا</button><button class="btn" id="dBoot">راه‌اندازی مجدد</button></div>
+      <p style="font-size:14.5px;color:var(--soft);line-height:1.9">برای هر نمونه مرجع سالم، فاصله مرکز جاری تا مرکز راه‌اندازی‌شده با سنجه جاری سنجیده می‌شود. با رسیدن به حد، نمونه <strong>منجمد</strong> می‌شود (دیگر توکنی برایش بازخرید نمی‌شود) و وضعیت دست‌کم DRIFT_LIMIT است؛ پاک‌شدن فقط با راه‌اندازی مجدد، یعنی اقدام آگاهانه انسان.</p>
+      <p class="note">این قید جلوی «عادی‌شدن تدریجی» عیب‌های خیلی آهسته را می‌گیرد؛ همان چیزی که مثال ۱ به‌عنوان انگیزه پوشش رانش گزارش می‌کند.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 AUDIT CHAIN ============ -->
+<section class="slide" id="s12" data-title="گزارش زنجیره‌هش">
+  <div class="kicker rv"><span class="line"></span>گزارش ممیزی زنجیره‌ای کلیددار <span class="ref">34</span></div>
+  <h2 class="t rv">هر تغییر مدل، <em>دست‌کاری‌آشکار</em> ثبت می‌شود</h2>
+  <div class="body" style="gap:14px">
+    <div class="card rv" style="padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>حلقه با ظرفیت ثابت</b><span class="note">در این نمایش ۶ درایه · در نمونه پیاده‌سازی ۳۲ درایه · <span class="mono">H_i = HMAC(K, H_{i−1} ‖ e_i)</span> با HMAC‑SHA256 واقعی در مرورگر</span></div>
+      <div class="chain" id="hChain"></div>
+    </div>
+    <div class="row" style="flex:1">
+      <div class="card rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <div class="btns"><button class="btn gold" id="hAdd">افزودن رویداد</button><button class="btn red" id="hTam">دست‌کاری یک درایه</button><button class="btn" id="hVer">راستی‌آزمایی زنجیره</button><button class="btn ghost" id="hKey">راستی‌آزمایی با کلید نادرست</button><button class="btn ghost" id="hRst">از نو</button></div>
+        <div class="res-line" id="hRes">زنجیره آماده است.</div>
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><small>درایه‌های نگه‌داشته‌شده</small><b id="hN">0</b></div><div class="kpi"><small>شمارنده حذف‌شده‌ها</small><b id="hD">0</b></div><div class="kpi"><small>به‌روزرسانی اعمال‌شده</small><b id="hU">0</b></div></div>
+      </div>
+      <div class="card gold rv" style="flex:0 0 470px">
+        <h4>چه چیزی ثبت می‌شود؟</h4>
+        <p>هر درایه: دوره، نسل پیش و پس، رده، نمونه مرجع، ماسک شواهد، پیامد (اعمال‌شده / ردشده / ارتقای وضعیت)، کد رد، اعتماد، اثر انگشت نمونه و مقدار زنجیره.</p>
+        <h4 style="margin-top:10px">کِی ثبت می‌شود؟</h4>
+        <ul><li>هنگام هر ارتقای وضعیت به WARNING یا بالاتر</li><li>نقطه بازرسی در هر N‌امین به‌روزرسانی اعمال‌شده (پیش‌فرض ۱۶)</li><li>برای هر بازخرید ردشده و هر ارتقای حالت ناشناخته</li></ul>
+        <p class="note" style="margin-top:8px">با پرشدن حلقه، قدیمی‌ترین درایه بازنویسی، شمارنده حذف‌شده‌ها زیاد و <b>لنگر زنجیره</b> جلو برده می‌شود تا پسوند نگه‌داشته‌شده قابل‌راستی‌آزمایی بماند.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 CALIBRATION ============ -->
+<section class="slide" id="s13" data-title="راه‌اندازی سمت میزبان — شکل ۵">
+  <div class="kicker rv"><span class="line"></span>شکل ۵ · روش راه‌اندازی <span class="ref">400–412</span></div>
+  <h2 class="t rv">حالت‌های کاری را <em>خودش پیدا می‌کند</em>، با همان آماره‌ای که بعداً یاد می‌گیرد</h2>
+  <div class="body row">
+    <div class="card rv" style="flex:0 0 380px;display:flex;flex-direction:column;gap:10px">
+      <div class="cal-steps" id="kSteps">
+        <button class="cst" data-i="0"><span class="r">400</span><span>پنجره‌های ویژگی مرتب‌بر‌حسب‌زمان از ماشینی که سالم فرض شده</span></button>
+        <button class="cst" data-i="1"><span class="r">402</span><span>حذف پنجره‌های کم‌کیفیت؛ دست‌کم ۳۰ باقی بماند</span></button>
+        <button class="cst" data-i="2"><span class="r">404</span><span>نویز درون‌حالتی: <span class="mono" style="font-size:11.5px">σ_loc = 1.4826·median|Δx|/√2</span></span></button>
+        <button class="cst" data-i="3"><span class="r">406</span><span>استانداردسازی، k‑means با مقداردهی دورترین‌نقطه، انتخاب K</span></button>
+        <button class="cst" data-i="4"><span class="r">408</span><span>مقیاس نرمال‌سازی از انحراف مقاوم درون‌حالتی تجمیعی</span></button>
+        <button class="cst" data-i="5"><span class="r">410</span><span>بذرگذاری یک نمونه مرجع برای هر حالت؛ کف مقیاس ۲۵۶، حاشیه شعاع ×۱٫۱۰</span></button>
+        <button class="cst" data-i="6"><span class="r">412</span><span>مسلح‌سازی پایشگر؛ ذخیره مراکز و شعاع‌ها برای نظارت رانش</span></button>
+      </div>
+      <div class="btns"><button class="btn gold" id="kRun">▶ اجرای راه‌اندازی</button><button class="btn ghost" id="kNew">داده سالم تازه</button></div>
+    </div>
+    <div class="cvwrap rv cvh" style="flex:1"><canvas class="cv" id="kCv"></canvas><div class="chip" style="position:absolute;top:12px;right:14px" id="kInfo">داده سالم تولیدی · محاسبه واقعی در مرورگر</div></div>
+    <div class="card gold rv" style="flex:0 0 300px;display:flex;flex-direction:column;gap:10px">
+      <h4>انتخاب تعداد حالت‌ها</h4>
+      <p style="font-size:13.5px">بزرگ‌ترین K که <span class="mono" style="font-size:12px">SSE(K) &lt; 0.5·SSE(K−1)</span> و هر حالت دست‌کم ۸٪ پنجره‌ها را داشته باشد. همه K‌ها پویش می‌شوند، چون K میانی ممکن است رد شود.</p>
+      <div class="sse" id="kSse"></div>
+      <div class="res-line" id="kRes">—</div>
+      <p class="note">چون مقیاس هر بُعد با همان آماره‌ای سنجیده می‌شود که به‌روزرسانی آنلاین دنبال می‌کند، سنجه در اولین به‌روزرسانی مجاز نمی‌پرد.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14 FEATURES ============ -->
+<section class="slide" id="s14" data-title="ویژگی صحیح‌محور و یکپارچگی">
+  <div class="kicker rv"><span class="line"></span>استخراج ویژگی <span class="ref">14</span> · یکپارچگی سیگنال <span class="ref">12</span></div>
+  <h2 class="t rv">بدون ممیز شناور، بدون حافظه پویا؛ <em>برای ریزکنترلرهای کم‌منبع</em></h2>
+  <div class="body row">
+    <div class="card rv" style="flex:0 0 470px;display:flex;flex-direction:column;gap:8px">
+      <h4>بردار ورودی مدل برای هر کانال</h4>
+      <div class="feat"><span class="f">log₂ RMS</span><p>RMS متناوب؛ لگاریتم، تغییر ضربی (بهره بار، حساسیت حسگر) را به انتقال جمعی تبدیل می‌کند</p></div>
+      <div class="feat"><span class="f">log₂ crest</span><p>ضریب کرست در Q10</p></div>
+      <div class="feat"><span class="f">log₂ kurtosis</span><p>m₄·1024/m₂² روی انحراف‌های شیفت‌یافته؛ <span class="mono" style="font-size:11.5px">4·bits(peak&gt;&gt;sh)+⌈log₂n⌉ ≤ 63</span></p></div>
+      <div class="feat"><span class="f">log₂(tone+1)</span><p>تا چهار دامنه تن با گورتزل و ضریب Q22</p></div>
+      <div class="feat"><span class="f">log₂ LUT</span><p>جدول ۳۳درایه‌ای با درون‌یابی خطی؛ بدترین خطا کمتر از ۲/۱۰۲۴ اکتاو</p></div>
+      <p class="note">پنجره ۱۶ تا ۴۰۹۶ نمونه · Q10 یعنی نقطه‌ثابت با ۱۰ بیت اعشار (۱۰۲۴ = ۱٫۰)</p>
+    </div>
+    <div class="card blue rv" style="flex:1;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h4>یکپارچگی سیگنال، مستقل از مدل</h4><span class="chip">نمایش مفهومی</span></div>
+      <div class="modes" id="qModes"><button data-m="0" class="on">سالم</button><button data-m="1">خط تخت</button><button data-m="2">اشباع</button><button data-m="3">افت داده</button></div>
+      <div class="cvwrap" style="flex:1;min-height:150px"><canvas class="cv" id="qCv"></canvas></div>
+      <div class="hw-k"><span>کیفیت پنجره</span><b id="qV">1024</b></div>
+      <div class="qbar"><i id="qBar"></i></div>
+      <div class="res-line" id="qRes"></div>
+      <p class="note">سه جزء: پرچم خط تخت (کیفیت ۰)، جریمه متناسب با کسر نمونه‌های در ۲٪ مقیاس کامل مبدل، و جریمه متناسب با بلندترین رشته نمونه‌های یکسان وقتی از یک‌هشتم پنجره بیشتر باشد. ضرایب جریمه در این نمایش نمونه‌اند. خط طلایی = کف ۷۰۰.</p>
+    </div>
+    <div class="card gold rv" style="flex:0 0 300px;display:flex;flex-direction:column;gap:12px">
+      <h4>ردپای کد <span class="note">(x86‑64، بهینه‌سازی اندازه)</span></h4>
+      <div class="big chrome num" style="font-size:40px">≈ 18 KB</div>
+      <div class="fp" id="fpBar"></div>
+      <div class="legend" id="fpLeg" style="font-size:12px"></div>
+      <div class="hw-k" style="margin-top:6px"><span>وضعیت پایشگر (مدل + گزارش ۳۲درایه‌ای)</span><b>8112 B</b></div>
+      <p class="note">نوشته‌شده با C99؛ جز کپی/مقایسه/جابه‌جایی حافظه به تابع کتابخانه‌ای نیاز ندارد.</p>
+    </div>
+  </div>
+</section>
+<!-- ============ 15 EVIDENCE 1-4 ============ -->
+<section class="slide" id="s15" data-title="شواهد: مثال‌های ۱ تا ۴">
+  <div class="kicker rv"><span class="line"></span>روش اجرایی · مثال‌های توصیف اظهارنامه</div>
+  <h2 class="t rv">آنچه <em>اندازه‌گیری شد</em>، با همان مقایسه‌ای که انجام شد</h2>
+  <div class="tabs rv" id="eTabs" style="margin-top:12px"><button class="on" data-t="0">مثال ۱ · ارتعاش شبیه‌سازی‌شده</button><button data-t="1">مثال ۲ · داده عمومی</button><button data-t="2">مثال ۳ و ۴ · ارتقا و آمار مرز</button></div>
+  <div class="body" style="margin-top:14px">
+    <div class="tabpane on" data-p="0">
+      <div class="card rv" style="flex:0 0 440px;display:flex;flex-direction:column;gap:14px">
+        <h4>هشدار کاذب در رانش بی‌خطر ۶٪ بهره</h4>
+        <p class="note">سه حالت کاری · ۲۰ بذر × ۱۴۰۰ پنجره</p>
+        <div class="hbar">
+          <div class="hb"><span>همان پایشگر، بدون تطبیق</span><div class="tr"><i data-w="100" style="background:linear-gradient(90deg,#9f1239,#F43F5E)"></i></div><span class="v">21.2%</span></div>
+          <div class="hb"><span>با تطبیق دروازه‌دار</span><div class="tr"><i data-w="1.6" style="background:linear-gradient(90deg,#065f46,#34D399)"></i></div><span class="v">0.3%</span></div>
+        </div>
+        <p style="font-size:14px;color:var(--soft);line-height:1.9">در <span class="num">۲۰٪</span> اجراها دست‌کم یک قسمت هشدار کاذب دیده شد. مبنای مقایسه «همان پایشگر بدون تطبیق» است، نه آستانه ثابت.</p>
+      </div>
+      <div class="card gold rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <h4>شدت میانه در لحظه تشخیص <span class="note">(کمتر = زودتر؛ شیب شدت ۰ تا ۱)</span></h4>
+        <div class="hbar" id="eDet"></div>
+        <div class="legend"><span><i style="background:#F2B544"></i>X‑SFense (پایشگر با تطبیق)</span><span><i style="background:#64748b"></i>سطح آلارم RMS واحد</span><span><i style="background:#3FD4FF"></i>z‑score با خط مبنای منجمد</span></div>
+        <p class="note">نابالانسی ۱۰ پنجره پس از آغاز شناسایی شد. عیب یاتاقان اولیه را سطح RMS اصلاً نیافت. <b>نابالانسی بسیار آهسته</b> (شیب روی ۱۰۰۰ پنجره): با تطبیق ۰٫۱۰ و بدون تطبیق ۰٫۰۳۶؛ تطبیق تشخیص عیب‌های بسیار آهسته را به تأخیر می‌اندازد و این انگیزه پوشش رانش است.</p>
+      </div>
+    </div>
+    <div class="tabpane" data-p="1">
+      <div class="card rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <h4>دسته‌بندهای نمونه‌مرجع، بذرگذاری با ۱۵٪ داده، اجرا روی جریان باقی‌مانده</h4>
+        <table class="tb"><thead><tr><th>مجموعه‌داده</th><th>دقت اولیه</th><th>پس از خودآموزی آزاد</th><th>با دفتر اعتماد</th><th>کاهش تعداد به‌روزرسانی</th></tr></thead>
+        <tbody><tr><td>wine</td><td class="n">0.82</td><td class="n" style="color:#86efac">0.86</td><td class="n">—</td><td class="n">2.1×</td></tr>
+        <tr><td>breast‑cancer</td><td class="n">0.89</td><td class="n" style="color:#fda4af">0.55</td><td class="n" style="color:var(--gold2)">0.68</td><td class="n">2.6×</td></tr>
+        <tr><td>digits</td><td class="n">0.88</td><td class="n" style="color:#fda4af">0.82</td><td class="n">—</td><td class="n">1.2×</td></tr></tbody></table>
+        <p class="note">«—» یعنی عدد آن در توصیف نیامده است.</p>
+      </div>
+      <div class="card honest rv" style="flex:0 0 460px">
+        <h4>یافته صادقانه: مسموم‌سازی مرزی</h4>
+        <p>با رانش تزریقی و ۲۰٪ نمونه مرزفشار، دروازه شواهد نمونه‌های مسموم را <strong>جدا نکرد</strong>: حدود ۲۲ تا ۲۵٪ به‌روزرسانی‌ها از آن‌ها بود، برابر سهمشان از جریان.</p>
+        <p style="margin-top:10px">نتیجه‌ای که توصیف می‌گیرد: کاربرد مقصود، <strong>تطبیق محدود برای دنبال‌کردن مرجع سالم همراه پوشش رانش</strong> است، نه خودآموزی چندرده‌ای بدون قید. این قیدها داده مسموم را حذف نمی‌کنند؛ اختیار تغییر مدل را کران‌دار و قابل‌ممیزی می‌کنند.</p>
+      </div>
+    </div>
+    <div class="tabpane" data-p="2">
+      <div class="card gold rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <h4>مثال ۳ · ارتقای حالت ناشناخته</h4>
+        <div class="gauge-row" style="justify-content:space-around">
+          <div style="text-align:center"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"/><circle class="rg" data-p="17.2" cx="60" cy="60" r="50" stroke="#64748b" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><b>17.2%</b></div><div class="note">ثابت‌های سنجه نایکسان</div></div>
+          <div class="big chrome">←</div>
+          <div style="text-align:center"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"/><circle class="rg" data-p="81.2" cx="60" cy="60" r="50" stroke="#F2B544" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><b>81.2%</b></div><div class="note">ثابت‌های سنجه یکسان</div></div>
+        </div>
+        <p style="font-size:14px;color:var(--soft);line-height:1.9">پذیرش نمونه‌های تازه هم‌توزیع توسط نمونه ارتقایافته، با پراکندگی خوشه ۰٫۳ واحد نرمال.</p>
+      </div>
+      <div class="card blue rv" style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <h4>مثال ۴ · آمار مرز با فاصله پیش از به‌روزرسانی</h4>
+        <p style="font-size:14.5px;color:var(--soft);line-height:1.9">آمار شعاع (r̄ و m) با فاصله <strong>پیش از</strong> حرکت مرکز به‌روز می‌شود؛ یعنی فاصله‌ای که نمونه تازه از نمونه مرجعِ داوری‌کننده نمونه‌های آینده دارد. اندازه‌گیری پس از حرکت مرکز، شعاع را در هر به‌روزرسانی حدود α کم‌برآورد می‌کند.</p>
+        <div class="res-line ok">در مقایسه کنترل‌شده روی داده شبیه‌سازی‌شده، این روش شمار هشدارهای کاذب بی‌خطر را نسبت به فاصله پس از به‌روزرسانی <strong>کاهش داد</strong>.</div>
+        <p class="note">این مثال در توصیف به‌صورت کیفی آمده است.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16 HARDWARE ============ -->
+<section class="slide" id="s16" data-title="مثال ۵: سخت‌افزار واقعی">
+  <div class="kicker rv"><span class="line"></span>مثال ۵ · اندازه‌گیری روی ریزکنترلر واقعی</div>
+  <h2 class="t rv">کل خط لوله روی <em>Cortex‑M3</em>، با مدل احرازهویت‌شده <span class="num">۵۵۵۸</span> بایتی</h2>
+  <div class="body row">
+    <div class="card rv" style="flex:0 0 360px;display:flex;flex-direction:column;gap:10px">
+      <h4>بستر اجرا</h4>
+      <table class="tb"><tbody>
+        <tr><td>تراشه</td><td class="n">STM32F103RE · Cortex‑M3</td></tr>
+        <tr><td>گره</td><td class="n">IoT‑LAB M3</td></tr>
+        <tr><td>تست‌بد</td><td class="n">FIT IoT‑LAB · Grenoble</td></tr>
+        <tr><td>سیستم‌عامل</td><td class="n">RIOT OS</td></tr>
+        <tr><td>حسگر</td><td class="n">LSM303DLHC</td></tr>
+        <tr><td>پنجره</td><td class="n">128 × 3 axes · 9 dims</td></tr>
+      </tbody></table>
+      <p class="note">برد از راه دور بود و دسترسی فیزیکی وجود نداشت. راه‌اندازی از ۷۲ پنجره ضبط‌شده (۳۶ پنجره از کف کیفیت راه‌اندازی گذشتند؛ کف برای برد تقریباً ساکن ۶۰۰ به‌جای ۸۵۰؛ یک حالت کاری). مدل با روش بارگذاری احرازهویت‌شده بارگذاری شد.</p>
+    </div>
+    <div class="card gold rv" style="flex:1;display:flex;flex-direction:column;gap:16px">
+      <div><div class="hw-k"><span>حافظه فلش</span><b>34,188 B</b></div><div class="meter g"><i data-w="13.04"></i></div><div class="note" style="margin-top:3px">از سقف بیلد ۲۶۲٬۱۴۴ بایت</div></div>
+      <div><div class="hw-k"><span>RAM ایستا</span><b>36,372 B</b></div><div class="meter"><i data-w="55.5"></i></div><div class="note" style="margin-top:3px">از سقف ۶۵٬۵۳۶ بایت · بزرگ‌ترین اقلام: فروشگاه دوشکافی ۱۱٬۲۴۰، حالت پایشگر ۷٬۰۸۰، دو شیء میانی ۵٬۶۱۶</div></div>
+      <div><div class="hw-k"><span>زمان هر به‌روزرسانی پایشگر</span><b>176.8 µs</b></div>
+        <div class="range-viz" id="rv"><div class="ax"></div></div>
+        <div class="note">میانگین ۱۷۶٫۸ · میانه ۱۷۱ · بازه ۱۶۹ تا ۲۹۷ میکروثانیه؛ در برابر پنجره ۱٫۶۶۲۵ ثانیه‌ای</div></div>
+      <div class="grid g3" style="gap:10px">
+        <div class="kpi"><small>پرشدن پنجره</small><b>1.6625 s</b><small>اسمی ۱٫۲۸ s</small></div>
+        <div class="kpi"><small>استک آزاد</small><b>2976 B</b><small>از ۴۰۹۶ بایت</small></div>
+        <div class="kpi"><small>مدل نهفته</small><b>5558 B</b><small>احرازهویت‌شده</small></div>
+      </div>
+    </div>
+    <div class="card honest rv" style="flex:0 0 360px;display:flex;flex-direction:column;gap:10px">
+      <h4>آنچه این اجرا نشان نمی‌دهد</h4>
+      <p>هر ۳۱ پنجره پیاپی با وضعیت کیفیت‌پایین <strong>(TRANSIENT)</strong> گزارش شد: کیفیت ۰ تا ۶۷۲ با میانگین ۴۶۲٫۵، زیر کف آنلاین ۷۰۰. هیچ تطبیقی رخ نداد؛ این رفتار طراحی‌شده برای برد ساکن با ارتعاش محیطی بسیار کم است.</p>
+      <p><strong>پس مسیرهای سالم، هشدار، آلارم، تطبیق و پوشش رانش در این اجرا روی سخت‌افزار آزموده نشدند.</strong> این اجرا شبیه‌سازی یا ماشین صنعتی هم نیست.</p>
+      <p class="note" style="margin-top:auto">ارزش افزوده اجرا: نقصی که آزمون میزبان نمی‌توانست نشان دهد پیدا شد. اشیای هم‌اندازه مدل (۵۶۱۶ بایت) روی استک ۴۰۹۶بایتی خطای سخت‌افزاری بی‌صدا می‌دادند و با انتقال به حافظه ایستا رفع شدند.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17 PRIOR ART ============ -->
+<section class="slide" id="s17" data-title="دانش پیشین و تمایز">
+  <div class="kicker rv"><span class="line"></span>شرح وضعیت دانش پیشین · طبق توصیف اصلاحی</div>
+  <h2 class="t rv">نزدیک‌ترین منابع، و <em>آنچه این اختراع اضافه می‌کند</em></h2>
+  <div class="body">
+    <div class="grid g3 rv" style="gap:14px;flex:1">
+      <div class="card pa"><span class="chip g" style="align-self:flex-start">سند اختراع</span><div class="id">US 2008/0106424 A1</div><div class="ttl">Machine condition indication system</div><p class="has">دستگاه پایش نزدیک ماشین با خط مبنای تطبیقی؛ مقدار نامزد تازه در صورت برآوردن معیار، جایگزین خط مبنا می‌شود.</p><p class="diff"><b>تفاوت:</b> تغییر فقط با بازخرید توکنِ بسته به شواهد، بودجه اعتماد، نسل و اثر انگشت؛ جابه‌جایی تجمعی محدود.</p></div>
+      <div class="card pa"><span class="chip g" style="align-self:flex-start">سند اختراع</span><div class="id">US 2024/0255386 A1</div><div class="ttl">Sensor unit with on‑device learning and anomaly detection</div><p class="has">یادگیری روی دستگاه برای هر حالت کاری و تشخیص با فاصله ماهالانوبیس.</p><p class="diff"><b>تفاوت:</b> تطبیق در حین کار با دروازه شواهد، دفتر اعتماد، نسل مشترک و پوشش رانش مقید می‌شود.</p></div>
+      <div class="card pa"><span class="chip g" style="align-self:flex-start">سند اختراع</span><div class="id">US 8,230,228 B2</div><div class="ttl">Support of tamper detection for a log of records</div><p class="has">امضای رمزنگاشتی روی زیرمجموعه‌های زنجیروار رکوردهای گزارش.</p><p class="diff"><b>تفاوت:</b> درایه‌ها محصول رویدادهای تغییر مدل‌اند و در حلقه ظرفیت‌ثابت با لنگر پیش‌رونده زنجیر می‌شوند.</p></div>
+      <div class="card pa"><span class="chip b" style="align-self:flex-start">منبع غیراختراعی</span><div class="id">Kloft &amp; Laskov · JMLR 2012</div><div class="ttl">Security Analysis of Online Centroid Anomaly Detection</div><p class="has">تحلیل مسموم‌سازی آشکارساز مرکز‌محور برخط و اثر قیدهای بیرونی.</p><p class="diff"><b>تفاوت:</b> قیدهای مشخص (هزینه اعتماد، توکن وابسته به نسل، پوشش رانش) در دستگاه نهفته؛ اختیار تغییر کران‌دار و قابل‌ممیزی.</p></div>
+      <div class="card pa"><span class="chip b" style="align-self:flex-start">منبع غیراختراعی</span><div class="id">TinyOL · IJCNN 2021</div><div class="ttl">TinyML with Online‑Learning on Microcontrollers</div><p class="has">آموزش افزایشی روی ریزکنترلر با داده جریانی.</p><p class="diff"><b>تفاوت:</b> تغییر مدل مشروط به شواهد و بودجه اعتماد و ثبت‌شده در گزارش ضد دست‌کاری.</p></div>
+      <div class="card pa"><span class="chip b" style="align-self:flex-start">منبع غیراختراعی</span><div class="id">IETF RFC 9124 · 2022</div><div class="ttl">Manifest Information Model for Firmware Updates in IoT</div><p class="has">شماره ترتیبی صعودی برای جلوگیری از بازگشت ثابت‌افزار.</p><p class="diff"><b>تفاوت:</b> یک شمارنده، هم تغییرات محلی یادگیری و هم به‌روزرسانی راه‌دور را ثبت می‌کند؛ توکن‌های معلق باطل می‌شوند.</p></div>
+    </div>
+    <div class="quote rv" style="font-size:16px;margin-top:14px">ترکیب هم‌زمانِ دروازه شواهد و دفتر اعتماد، چرخه عمر احرازهویت‌شده با شمارنده نسل مشترک، پوشش رانش تجمعی که «کل» تطبیق را کران می‌دهد و گزارش زنجیره‌ای ضد دست‌کاری، در منابع یادشده در یک دستگاه واحد دیده نشده است.</div>
+  </div>
+</section>
+
+<!-- ============ 18 CLAIMS ============ -->
+<section class="slide" id="s18" data-title="ادعانامه — ۱۴ ادعا">
+  <div class="kicker rv"><span class="line"></span>ادعانامه اصلاحی · ۱۴ ادعا · ۳ ادعای مستقل</div>
+  <h2 class="t rv">نقشه ادعاها: <em>دستگاه</em>، <b>پایشگر</b> و <em>روش راه‌اندازی</em></h2>
+  <div class="body row">
+    <div class="card rv svgh" style="flex:0 0 560px;padding:8px"><svg id="claimSvg" viewBox="0 0 560 520"></svg></div>
+    <div class="card gold rv" style="flex:1;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:12px"><div class="big chrome num" id="clN">1</div><div><div class="chip g" id="clK">ادعای مستقل · دستگاه</div><div class="note" id="clDep" style="margin-top:4px"></div></div></div>
+      <h3 id="clT" style="font-size:21px"></h3>
+      <div class="claim-text" id="clX"></div>
+      <div style="margin-top:auto" class="note">روی هر دایره بزنید. حلقه طلایی = ادعای مستقل. متن‌ها خلاصه‌اند؛ متن رسمی ادعانامه ملاک است.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 19 LIMITS ============ -->
+<section class="slide" id="s19" data-title="محدوده و صداقت فنی">
+  <div class="kicker rv"><span class="line"></span>محدوده ادعا و شواهد</div>
+  <h2 class="t rv">آنچه <em>ادعا نمی‌کنیم</em></h2>
+  <div class="body grid g2" style="gap:14px;align-content:start">
+    <div class="card honest lim rv"><span class="n">1</span><div><h4>عیب‌های بسیار آهسته دیرتر دیده می‌شوند</h4><p>تطبیق، تشخیص نابالانسی بسیار آهسته را از ۰٫۰۳۶ به ۰٫۱۰ شدت عقب انداخت. پوشش رانش برای کران‌دادن به همین اثر طراحی شده است.</p></div></div>
+    <div class="card honest lim rv"><span class="n">2</span><div><h4>دروازه شواهد، مسموم‌سازی مرزی را جدا نمی‌کند</h4><p>با ۲۰٪ نمونه مرزفشار، سهم آن‌ها از به‌روزرسانی‌ها برابر سهمشان از جریان بود. ارزش در کران‌دار و قابل‌ممیزی کردن تغییر است.</p></div></div>
+    <div class="card honest lim rv"><span class="n">3</span><div><h4>خودآموزی چندرده‌ای بدون قید، کاربرد مقصود نیست</h4><p>کاربرد مقصود، دنبال‌کردن مرجع سالم با تطبیق محدود است. در breast‑cancer خودآموزی آزاد دقت را از ۰٫۸۹ به ۰٫۵۵ برد.</p></div></div>
+    <div class="card honest lim rv"><span class="n">4</span><div><h4>مسیرهای پایش روی سخت‌افزار هنوز آزموده نشده‌اند</h4><p>در مثال ۵ همه پنجره‌ها TRANSIENT بودند. ردپا و زمان اجرا اندازه‌گیری شد؛ رفتار سالم/هشدار/تطبیق روی برد نه.</p></div></div>
+    <div class="card honest lim rv"><span class="n">5</span><div><h4>مثال‌های ۱ تا ۴ شبیه‌سازی یا داده عمومی‌اند</h4><p>هیچ‌کدام روی ماشین صنعتی واقعی انجام نشده است.</p></div></div>
+    <div class="card lim rv"><span class="n" style="color:var(--cyan)">6</span><div><h4>پارامترها نقطه شروع‌اند، نه مقدار نهایی</h4><p>۱۶ بُعد، ۸ رده، ۴ نمونه در هر رده، ۴ شکاف استخر و تاریخچه ۸ ثابت‌های زمان‌ترجمه و صرفاً نمونه‌اند. گونه‌های جایگزین: کوواریانس کامل، زوال نمایی، امضای نامتقارن، ورودی جریان/صوت/فشار/دما، اجرا روی PLC یا دروازه.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ 20 CLOSING ============ -->
+<section class="slide" id="s20" data-title="کاربرد صنعتی و وضعیت پرونده">
+  <div class="kicker rv"><span class="line"></span>کاربرد صنعتی · وضعیت پرونده</div>
+  <div class="body row" style="margin-top:0;align-items:stretch">
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+      <h2 class="t rv">پایشی که با ماشین <em>همراه</em> می‌شود، بی‌آنکه <b>اختیارش را از دست بدهد</b></h2>
+      <div class="grid g3 rv" style="gap:12px">
+        <div class="card"><h4>ماشین‌آلات دوّار و رفت‌وبرگشتی</h4><p>موتور، پمپ، فن، کمپرسور، گیربکس</p></div>
+        <div class="card"><h4>دستگاه‌های حسگرمحور</h4><p>سازگار با تغییر بی‌خطر، قابل‌ممیزی و امن در به‌روزرسانی</p></div>
+        <div class="card"><h4>گره‌های IIoT کم‌منبع</h4><p>یادگیری روی دستگاه؛ ریزکنترلر، بلوک تابعی PLC یا دروازه</p></div>
+      </div>
+      <div class="card gold rv">
+        <h4 style="margin-bottom:4px">مسیر پرونده</h4>
+        <div class="timeline">
+          <div class="tlp"><i></i><b>۱۴۰۵/۰۸/۲۵</b>تقدیم اظهارنامه</div>
+          <div class="tlp"><i></i><b>۱۴۰۵/۰۹/۰۳</b>ابلاغیه رفع نقص (قالب، دانش پیشین)</div>
+          <div class="tlp now"><i></i><b>اکنون</b>پاسخ رفع نقص، در حدود افشای اولیه</div>
+          <div class="tlp"><i style="border-color:var(--dim);box-shadow:none"></i><b>بعدی</b>بررسی ماهوی</div>
+        </div>
+        <p class="note">عنوان رسمی: دستگاه پایش وضعیت تطبیقی با یادگیری مبتنی بر شواهد و بودجه‌ی اعتماد، چرخه‌ی عمر مدل احرازهویت‌شده و نظارت بر رانش تجمعی · اظهارنامه شماره <span class="num ltr">140550140003007537</span></p>
+      </div>
+    </div>
+    <div class="card rv" style="flex:0 0 470px;display:flex;align-items:center;justify-content:center">
+      <div class="endsig">
+        <img class="l" src="assets/main-logo.webp" alt="لوگوی سالار فرزانه">
+        <img class="x" src="assets/xsfense-signature.webp" alt="X-SFense PRO">
+        <div class="note" style="margin-top:6px">مخترع · طراحی و توسعه</div>
+        <img class="s" src="assets/salar.webp" alt="Salar Farzaneh">
+        <p class="note" style="text-align:center;max-width:360px;margin-top:10px">این ارائه فقط محتوای توصیف، ادعانامه و نقشه‌های اظهارنامه را نشان می‌دهد. تعاملی‌ها نمایش مفهومی قواعد توصیف‌اند، نه داده آزمایش.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<nav id="bottombar"><button class="navbtn" id="btnPrev" aria-label="قبلی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button><div id="dots"></div><span id="counter"></span><button class="navbtn" id="btnNext" aria-label="بعدی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button></nav>
+<div id="overview"><h3>فهرست اسلایدها</h3><div id="ovgrid"></div></div>
+<div id="lightbox"><div><img alt=""><p></p></div></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const slides=$$('.slide'),N=slides.length;let cur=0;
+const isFlow=()=>document.body.classList.contains('flowmode');
+slides.forEach((s,i)=>{if(!i)return;const f=document.createElement('div');f.className='sfoot';f.innerHTML=`<img src="assets/xsfense-signature.webp" alt="X-SFense PRO"><span>${s.dataset.title}</span><span class="mono">${String(i+1).padStart(2,'0')} / ${N}</span>`;s.appendChild(f)});
+const dots=$('#dots'),ov=$('#ovgrid');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.title=s.dataset.title;b.setAttribute('aria-label',s.dataset.title);b.onclick=()=>go(i);dots.appendChild(b);
+  const c=document.createElement('button');c.className='ovc';c.innerHTML=`<span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${s.dataset.title}</span>`;c.onclick=()=>{toggleOv(false);go(i)};ov.appendChild(c)});
+const stage=$('#stage');
+function layout(){const w=innerWidth,h=innerHeight,flow=w<900||w/h<1.05;const was=isFlow();document.body.classList.toggle('flowmode',flow);stage.style.transform=flow?'':`scale(${Math.min(w/1480,h/860)})`;if(was!==flow)setTimeout(()=>{Object.values(resizers).forEach(f=>f())},60)}
+const hooks={},resizers={};
+function go(i,fromHash){i=Math.max(0,Math.min(N-1,i));
+  if(isFlow()){slides[i].scrollIntoView({behavior:'smooth'});cur=i;mark();return}
+  slides.forEach((s,k)=>{s.classList.toggle('active',k===i);s.classList.toggle('prev',k<i)});cur=i;mark();
+  if(!fromHash)history.replaceState(null,'','#'+(i+1));const id=slides[i].id;setTimeout(()=>{resizers[id]&&resizers[id]();hooks[id]&&hooks[id]()},30)}
+window.__go=go;
+function mark(){$$('#dots button').forEach((d,k)=>d.classList.toggle('on',k===cur));$$('.ovc').forEach((d,k)=>d.classList.toggle('cur',k===cur));$('#progress').style.width=((cur+1)/N*100)+'%';$('#counter').textContent=`${String(cur+1).padStart(2,'0')} / ${N}`}
+const next=()=>go(cur+1),prev=()=>go(cur-1);
+$('#btnNext').onclick=next;$('#btnPrev').onclick=prev;
+const lb=$('#lightbox');
+addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key;
+  if(['ArrowLeft','PageDown',' '].includes(k)){e.preventDefault();next()}else if(['ArrowRight','PageUp'].includes(k)){e.preventDefault();prev()}
+  else if(k==='Home')go(0);else if(k==='End')go(N-1);else if(k.toLowerCase()==='o'||k==='خ')toggleOv();else if(k.toLowerCase()==='f'||k==='ب')fs();
+  else if(k==='Escape'){toggleOv(false);lb.classList.remove('open')}});
+let wl=0;addEventListener('wheel',e=>{if(isFlow()||$('#overview').classList.contains('open'))return;if(e.target.closest('.scroll-y'))return;const t=Date.now();if(t-wl<900||Math.abs(e.deltaY)<25)return;wl=t;e.deltaY>0?next():prev()},{passive:true});
+let tx=null,ty=0;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(tx===null||isFlow())return;if(e.target.closest('canvas,input,svg'))return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))dx>0?next():prev();tx=null},{passive:true});
+function toggleOv(v){$('#overview').classList.toggle('open',v)}
+$('#btnOv').onclick=()=>toggleOv();
+function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+$('#btnFs').onclick=fs;
+addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1));if(n)go(n-1,true)});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&isFlow()){cur=slides.indexOf(e.target);mark();const id=e.target.id;resizers[id]&&resizers[id]();hooks[id]&&hooks[id]()}}),{threshold:.3});
+slides.forEach(s=>io.observe(s));
+const figT={1:'شکل ۱ — نمودار بلوکی دستگاه پایش و جریان داده',2:'شکل ۲ — مرحله شواهد، دفتر اعتماد و توکن یادگیری',3:'شکل ۳ — چرخه عمر مدل',4:'شکل ۴ — ماشین وضعیت پایشگر',5:'شکل ۵ — روش راه‌اندازی سمت میزبان'};
+function openFig(n){lb.querySelector('img').src=`assets/fig${n}.webp`;lb.querySelector('img').alt=figT[n];lb.querySelector('p').textContent=figT[n]+' · نقشه اصلاحی اظهارنامه';lb.classList.add('open')}
+$$('.fig-btn').forEach(b=>b.onclick=e=>{e.stopPropagation();openFig(b.dataset.fig)});
+lb.onclick=()=>lb.classList.remove('open');
+/* stars */
+const sc=$('#stars'),sx=sc.getContext('2d');let st=[];
+function initStars(){const r=Math.min(devicePixelRatio||1,2);sc.width=innerWidth*r;sc.height=innerHeight*r;st=Array.from({length:180},()=>({x:Math.random()*sc.width,y:Math.random()*sc.height,r:Math.random()*1.3*r+.2,p:Math.random()*6.28,s:.004+Math.random()*.02,v:.02+Math.random()*.07}))}
+function drawStars(){sx.clearRect(0,0,sc.width,sc.height);const g=sx.createRadialGradient(sc.width*.25,sc.height*.15,0,sc.width*.25,sc.height*.15,sc.width*.8);g.addColorStop(0,'rgba(30,80,180,.16)');g.addColorStop(1,'rgba(3,10,26,0)');sx.fillStyle=g;sx.fillRect(0,0,sc.width,sc.height);
+  st.forEach(s=>{s.p+=s.s;s.x-=s.v;if(s.x<0)s.x=sc.width;sx.globalAlpha=.3+.6*Math.abs(Math.sin(s.p));sx.fillStyle=s.r>1.2?'#ffd98a':'#cfe4ff';sx.beginPath();sx.arc(s.x,s.y,s.r,0,6.28);sx.fill()});sx.globalAlpha=1;requestAnimationFrame(drawStars)}
+initStars();drawStars();
+addEventListener('resize',()=>{initStars();layout();const id=slides[cur].id;resizers[id]&&resizers[id]()});
+function rangeFill(r){r.style.setProperty('--v',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+$$('input[type=range]').forEach(r=>{rangeFill(r);r.addEventListener('input',()=>rangeFill(r))});
+function cvs(c){const w=c.offsetWidth||c.parentElement.offsetWidth,h=c.offsetHeight||c.parentElement.offsetHeight;c.width=Math.max(10,w*2);c.height=Math.max(10,h*2);const x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);return {x,w,h}}
+const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283*v)}
+const COL={HEALTHY:'#34D399',WATCH:'#FACC15',WARNING:'#FB923C',ALARM:'#F43F5E',TRANSIENT:'#94A3B8',DRIFT_LIMIT:'#C084FC'};
+
+/* ===== S2 problem ===== */
+(()=>{const c=$('#pCv');let mode=0;
+ const T=320,sig=[];let seed=7;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(let t=0;t<T;t++){const drift=Math.min(1,t/220)*.62;const fault=t>230?Math.pow((t-230)/90,1.6)*1.5:0;sig.push(1+drift+fault+(r()-.5)*.16)}
+ const notes=['خط مبنای ثابت: رانش بی‌خطر از مرز عبور می‌کند و آلارم کاذب پشت آلارم کاذب می‌آید؛ اگر مرز را گشادتر کنیم، عیب واقعی دیر دیده می‌شود.','خودآموزی آزاد: مرجع هر نمونه را یاد می‌گیرد؛ رانش بی‌خطر جذب می‌شود، اما عیب واقعی هم کم‌کم «عادی» می‌شود و آلارمی نمی‌آید.','تطبیق دروازه‌دار (هدف اختراع): مرجع با نرخ محدود و در پوشش مشخص به‌دنبال رانش آهسته می‌رود؛ تغییر سریع عیب از این اختیار جلو می‌زند و آلارم می‌دهد.'];
+ function draw(){const {x,w,h}=cvs(c);x.clearRect(0,0,w,h);const pad=26,X=t=>pad+(w-2*pad)*(1-t/(T-1)),Y=v=>h-pad-(h-2*pad)*((v-.6)/2.8);
+  x.strokeStyle='rgba(255,255,255,.06)';for(let i=0;i<6;i++){x.beginPath();x.moveTo(pad,pad+i*(h-2*pad)/5);x.lineTo(w-pad,pad+i*(h-2*pad)/5);x.stroke()}
+  let ref=1,band=.32;const refs=[],al=[];let disp=0;
+  for(let t=0;t<T;t++){const s=sig[t];
+   if(mode===1){ref+= (s-ref)*.25}
+   if(mode===2){const tgt=s-ref;if(Math.abs(tgt)<band){const step=Math.max(-.006,Math.min(.006,tgt*.1));if(disp+step<=.75){ref+=step;disp+=step}}}
+   refs.push(ref);al.push(Math.abs(s-ref)>band)}
+  x.fillStyle='rgba(242,181,68,.10)';x.beginPath();refs.forEach((v,t)=>t?x.lineTo(X(t),Y(v+band)):x.moveTo(X(t),Y(v+band)));for(let t=T-1;t>=0;t--)x.lineTo(X(t),Y(refs[t]-band));x.closePath();x.fill();
+  x.strokeStyle='#F2B544';x.lineWidth=2;x.beginPath();refs.forEach((v,t)=>t?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v)));x.stroke();
+  x.strokeStyle='#3FD4FF';x.lineWidth=1.6;x.beginPath();sig.forEach((v,t)=>t?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v)));x.stroke();
+  al.forEach((a,t)=>{if(a){x.fillStyle='#F43F5E';x.fillRect(X(t)-1.5,h-pad+6,3,10)}});
+  x.fillStyle='rgba(180,195,220,.75)';x.font='12px Vazirmatn';x.textAlign='center';x.fillText('رانش بی‌خطر',X(110),pad+4);x.fillText('عیب واقعی',X(285),pad+4);
+  x.strokeStyle='rgba(255,255,255,.15)';x.setLineDash([4,5]);x.beginPath();x.moveTo(X(230),pad);x.lineTo(X(230),h-pad);x.stroke();x.setLineDash([]);
+  $('#pNote').textContent=notes[mode]}
+ $$('#pModes button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;$$('#pModes button').forEach(e=>e.classList.toggle('on',e===b));draw()});
+ resizers.s2=draw;})();
+
+/* ===== S3 strips ===== */
+(()=>{const a=$('#tsA'),b=$('#tsB');for(let i=0;i<44;i++){const e=document.createElement('i');e.style.height=(30+Math.random()*70)+'%';e.style.animationDelay=(i*.06)+'s';a.appendChild(e);const f=document.createElement('i');f.style.height='100%';if([6,15,23,34,41].includes(i))f.className='u';b.appendChild(f)}})();
+
+/* ===== S4 architecture ===== */
+(()=>{const svg=$('#archSvg');const NS='http://www.w3.org/2000/svg';
+ const nodes={10:[860,60,110,90,'پنجره حسگر','n = 16…4096'],12:[650,18,180,74,'یکپارچگی سیگنال','کیفیت · مستقل از مدل'],14:[650,118,180,74,'استخراج ویژگی','صحیح‌محور'],16:[505,125,120,62,'نرمال‌ساز','Q10'],18:[290,55,180,140,'دسته‌بندی‌کننده','فاصله وزنی · پذیرش'],22:[20,85,200,90,'استخر ناشناخته','قرنطینه · ۴ شکاف'],20:[290,260,180,100,'مدل مرجع','نمونه‌ها + اعتماد + نسل'],36:[610,270,250,84,'به‌روزرسانی احرازهویت‌شده','دوشکافی · ضد بازگشت'],24:[290,430,180,100,'شواهد و توکن','صدور ۱۱۰ · بازخرید ۱۱۲'],30:[530,440,170,84,'پایشگر','وضعیت · پوشش رانش'],34:[745,440,215,84,'گزارش زنجیره‌ای','هش کلیددار']};
+ const info={10:['پنجره حسگر','پنجره‌ای از n نمونه حسگر (۱۶ تا ۴۰۹۶) که هم به استخراج ویژگی و هم، به‌طور موازی، به یکپارچگی سیگنال می‌رود.',['در مثال ۵: ۱۲۸ نمونه برای هر یک از سه محور (۹ بُعد)','ورودی می‌تواند ارتعاش، جریان، صوت، فشار یا دما باشد']],
+ 12:['زیرسامانه یکپارچگی سیگنال','مقدار کیفیت حسگر را مرحله‌ای می‌سازد که از نظر محاسباتی جدا از دسته‌بندی‌کننده است و به مدل مرجع دسترسی ندارد.',['پرچم خط تخت (کیفیت ۰)','جریمه اشباع: کسر نمونه‌های در ۲٪ مقیاس کامل','جریمه افت داده: بلندترین رشته یکسان بیش از یک‌هشتم پنجره','یا اجماع مقاوم چندکاناله؛ پایشگر کمینه کانال‌ها را می‌گیرد']],
+ 14:['استخراج‌کننده ویژگی صحیح‌محور','ویژگی‌ها بدون ممیز شناور و بدون حافظه پویا ساخته می‌شوند.',['log₂ RMS متناوب، ضریب کرست، کشیدگی','دامنه تن‌های باریک‌باند با گورتزل Q22','log₂ با جدول ۳۳درایه‌ای، خطای کمتر از ۲/۱۰۲۴']],
+ 16:['نرمال‌ساز','بردار خام x با مرکز و مقیاس هر بُعد نرمال می‌شود.',['z_d = (x_d − c_d)·1024 / s_d','محاسبه ۶۴بیتی با اشباع']],
+ 18:['دسته‌بندی‌کننده','فاصله مربع وزنی تا نمونه‌های مرجع (سنجه قطری از نوع ماهالانوبیس) با جست‌وجوی کامل، حداکثر ۳۲ نمونه.',['پذیرش اگر فاصله ≤ T = (r̄ + 3m + 2)²','نزدیک‌ترین و دومین نزدیک‌ترین برای شرط حاشیه','در غیر این صورت «ناشناخته/مسدود»']],
+ 22:['استخر حالت ناشناخته','نمونه‌های بیرون از همه مرزها قرنطینه می‌شوند و هرگز بی‌صدا یاد گرفته نمی‌شوند.',['چهار شکاف، هر کدام با مرکز و شمارنده برخورد','پیوستن با مقیاس ثابت ۵۱۲ و آستانه ۲۵۰۰','نامزد پس از ۱۶ برخورد؛ ارتقا فقط با فرمان اپراتور']],
+ 20:['مدل مرجع','برای هر نمونه مرجع: مرکز، مقیاس هر بُعد، شعاع میانگین، انحراف شعاع، آستانه، شمارنده برخورد، اعتماد و دوره آخرین نوشتن.',['شمارنده نسل یکنواخت','در نمونه پیاده‌سازی: ۱۶ بُعد، ۸ رده، ۴ نمونه در هر رده','همه کمیت‌ها عدد صحیح‌اند']],
+ 36:['به‌روزرسانی احرازهویت‌شده مدل','پاکت با سرآیند ۳۲ بایتی، بار و برچسب HMAC‑SHA256 روی هر دو.',['سنجش برچسب در زمان ثابت','نسل پاکت باید اکیداً بزرگ‌تر از نسل فعال باشد','رمزگشایی در شکاف غیرفعال + خودآزمایی ساختاری']],
+ 24:['مرحله شواهد، صدور و بازخرید توکن','شروط تأییدکننده را می‌سازد و فقط با شواهد کافی و اعتماد کافی توکن صادر می‌کند. مدل فقط با بازخرید توکن تغییر می‌کند.',['تأیید زمانی، حاشیه، فاصله ایمنی، کیفیت','دست‌کم ۳ شرط، با زمانی و کیفیت اجباری','بازخرید: هفت آزمون؛ موفقیت = نسل +۱']],
+ 30:['پایشگر','نسبت انحراف ρ را با شمارنده‌های پایداری و پسماند به وضعیت تبدیل می‌کند و جابه‌جایی تجمعی را نظارت می‌کند.',['HEALTHY، WATCH، WARNING، ALARM، TRANSIENT، DRIFT_LIMIT','w = a = 3 · r = 5','پوشش رانش پیش‌فرض: دو شعاع']],
+ 34:['گزارش ممیزی زنجیره‌ای کلیددار','حلقه‌ای با ظرفیت ثابت که هر درایه‌اش با HMAC به درایه قبلی زنجیر است.',['هشدارها، نقاط بازرسی و ردها ثبت می‌شوند','با پرشدن حلقه، لنگر جلو می‌رود','دست‌کاری هر درایه نگه‌داشته‌شده آشکار می‌شود']]};
+ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const defs=el('defs',{});defs.innerHTML='<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="flowGrad" x1="1" x2="0"><stop offset="0" stop-color="#3FD4FF"/><stop offset="1" stop-color="#F2B544"/></linearGradient><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7fa6e6"/></marker><marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#F2B544"/></marker>';
+ const E=[[[860,90,830,55],'',0],[[860,120,830,155],'',0],[[650,50,472,90],'کیفیت',0],[[650,155,627,155],'',0],[[505,155,472,155],'',0],[[290,130,222,130],'ناشناخته',0],[[380,195,380,258],'',0],[[610,312,472,312],'نسل جدید',0],[[355,360,355,428],'',0],[[415,430,415,362],'به‌روزرسانی',1],[[470,480,528,480],'وضعیت',0],[[700,482,743,482],'رویدادها',1]];
+ E.forEach(([p,l,d])=>{el('path',{d:`M${p[0]} ${p[1]}L${p[2]} ${p[3]}`,class:'ed'});el('path',{d:`M${p[0]} ${p[1]}L${p[2]} ${p[3]}`,class:'ed '+(d?'dsh':'flow'),'marker-end':d?'url(#arg)':'url(#ar)'});if(l){const t=el('text',{x:(p[0]+p[2])/2,y:(p[1]+p[3])/2-8,class:'edl','text-anchor':'middle'});t.textContent=l;if(l==='به‌روزرسانی'){t.setAttribute('x',p[0]+48);t.setAttribute('y',(p[1]+p[3])/2+4)}}});
+ const gs={};
+ Object.entries(nodes).forEach(([k,[x,y,w,h,t,s]])=>{const g=el('g',{class:'nd'+(['24','36','34'].includes(k)?' auth':''),tabindex:0});el('rect',{x,y,width:w,height:h,rx:14},g);const r=el('text',{x:x+w-12,y:y+20,class:'r','text-anchor':'start',direction:'ltr'},g);r.textContent=k;r.setAttribute('x',x+12);
+  const tt=el('text',{x:x+w/2,y:y+h/2+2,'text-anchor':'middle'},g);tt.textContent=t;const ss=el('text',{x:x+w/2,y:y+h/2+22,'text-anchor':'middle',class:'s'},g);ss.textContent=s;
+  g.onclick=()=>sel(k);g.onkeydown=e=>{if(e.key==='Enter')sel(k)};gs[k]=g});
+ function sel(k){Object.values(gs).forEach(g=>g.classList.remove('on'));gs[k].classList.add('on');$('#aRef').textContent=k;$('#aTitle').textContent=info[k][0];$('#aDesc').textContent=info[k][1];$('#aList').innerHTML=info[k][2].map(x=>`<li>${x}</li>`).join('')}
+ sel('24');let ai=null;const order=['10','12','14','16','18','22','20','24','30','34','36'];
+ hooks.s4=()=>{clearInterval(ai);let i=0;ai=setInterval(()=>{if(slides[cur].id!=='s4'&&!isFlow()){clearInterval(ai);return}},4000)};
+ svg.addEventListener('click',()=>clearInterval(ai));})();
+
+/* ===== S5 classifier ===== */
+(()=>{const c=$('#cCv');let W=0,H=0;
+ const base=[{n:'A',x:.30,y:.36,r:.12},{n:'B',x:.62,y:.30,r:.10},{n:'C',x:.47,y:.68,r:.11}];
+ let protos,pts,pool,last,promoted;const JOIN=.075;
+ function reset(){protos=base.map(p=>({...p}));pts=[];pool=[];last=null;promoted=0;rPool();draw();$('#cRes').className='res-line';$('#cRes').textContent='روی صفحه بزنید: داخل یک مرز = پذیرفته؛ بیرون همه مرزها = ناشناخته.'}
+ function classify(x,y,silent){let best=null,bd=1e9;protos.forEach(p=>{const d=Math.hypot(x-p.x,(y-p.y)*H/W)/p.r;if(d<bd){bd=d;best=p}});
+  const res=$('#cRes');
+  if(bd<=1){pts.push({x,y,a:1});if(!silent){res.className='res-line ok';res.innerHTML=`پذیرفته توسط نمونه مرجع <b>${best.n}</b> · نسبت انحراف ρ ≈ <span class="num">${Math.round(bd*1024)}</span> (۱۰۲۴ = روی مرز). این پذیرش به‌تنهایی مدل را تغییر نمی‌دهد.`}return}
+  pts.push({x,y,a:0});let s=pool.find(s=>Math.hypot(x-s.x,(y-s.y)*H/W)<JOIN);
+  if(s){s.x=(s.x*s.h+x)/(s.h+1);s.y=(s.y*s.h+y)/(s.h+1);s.h++}else if(pool.length<4){s={x,y,h:1,id:pool.length+1};pool.push(s)}
+  if(!silent){res.className='res-line bad';res.innerHTML=s?`ناشناخته/مسدود · به شکاف <b>${s.id}</b> استخر قرنطینه سپرده شد (برخورد <span class="num">${s.h}</span>). یاد گرفته نمی‌شود.`:'ناشناخته/مسدود · استخر پر است؛ نمونه فقط گزارش و در تاریخچه ثبت می‌شود.'}
+  rPool()}
+ function rPool(){const el=$('#cPool');el.innerHTML='';for(let i=0;i<4;i++){const s=pool[i];const d=document.createElement('div');d.className='slot'+(s?(s.h>=16?' used cand':' used'):'');d.innerHTML=s?`<span>شکاف ${fa(i+1)}</span><b>${s.h}</b><span>${s.h>=16?'نامزد':'برخورد'}</span>`:'<span>خالی</span>';el.appendChild(d)}
+  $('#cPromote').disabled=!pool.some(s=>s.h>=16)}
+ function draw(){const o=cvs(c);W=o.w;H=o.h;const x=o.x;x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(140,170,220,.06)';for(let i=1;i<12;i++){x.beginPath();x.moveTo(i*W/12,0);x.lineTo(i*W/12,H);x.stroke();x.beginPath();x.moveTo(0,i*H/12);x.lineTo(W,i*H/12);x.stroke()}
+  protos.forEach(p=>{const R=p.r*W;const g=x.createRadialGradient(p.x*W,p.y*H,0,p.x*W,p.y*H,R);g.addColorStop(0,p.pr?'rgba(242,181,68,.28)':'rgba(52,211,153,.22)');g.addColorStop(1,'rgba(52,211,153,0)');x.fillStyle=g;x.beginPath();x.arc(p.x*W,p.y*H,R,0,6.28);x.fill();
+   x.strokeStyle=p.pr?'#F2B544':'rgba(52,211,153,.8)';x.lineWidth=1.6;x.setLineDash([5,4]);x.beginPath();x.arc(p.x*W,p.y*H,R,0,6.28);x.stroke();x.setLineDash([]);
+   x.fillStyle=p.pr?'#FFD98A':'#a7f3d0';x.font='600 15px SG';x.textAlign='center';x.fillText(p.n,p.x*W,p.y*H+5)});
+  pool.forEach(s=>{x.strokeStyle=s.h>=16?'#F2B544':'rgba(244,63,94,.7)';x.setLineDash([2,4]);x.beginPath();x.arc(s.x*W,s.y*H,JOIN*W,0,6.28);x.stroke();x.setLineDash([])});
+  pts.forEach(p=>{if(p.a){x.fillStyle='#6ee7b7';x.beginPath();x.arc(p.x*W,p.y*H,3.2,0,6.28);x.fill()}else{x.strokeStyle='#fb7185';x.lineWidth=2;x.beginPath();x.moveTo(p.x*W-4,p.y*H-4);x.lineTo(p.x*W+4,p.y*H+4);x.moveTo(p.x*W+4,p.y*H-4);x.lineTo(p.x*W-4,p.y*H+4);x.stroke()}});
+  if(last){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(last.x*W,last.y*H,9,0,6.28);x.stroke()}}
+ c.addEventListener('click',e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;last={x,y};classify(x,y);draw()});
+ let sprayAt=[{x:.84,y:.72},{x:.16,y:.78},{x:.82,y:.18}],si=0;
+ $('#cSpray').onclick=()=>{const c0=sprayAt[si%3];let n=0;for(let i=0;i<8;i++){const x=c0.x+gauss()*.018,y=c0.y+gauss()*.03;classify(x,y,true)}const s=pool.find(s=>Math.hypot(c0.x-s.x,(c0.y-s.y)*H/W)<JOIN*1.5);
+  $('#cRes').className='res-line bad';$('#cRes').innerHTML=`۸ نمونه بیرون از همه مرزها؛ همه به استخر قرنطینه رفتند${s?` (شکاف ${fa(s.id)}: <span class="num">${s.h}</span> برخورد${s.h>=16?' · اکنون نامزد است':''})`:''}. مدل تغییری نکرد.`;if(s&&s.h>=16)si++;last=null;draw()};
+ $('#cPromote').onclick=()=>{const i=pool.findIndex(s=>s.h>=16);if(i<0)return;const s=pool[i];const n='D'+(promoted?promoted+1:'');promoted++;protos.push({n,x:s.x,y:s.y,r:JOIN*1.15,pr:1});pool.splice(i,1);pool.forEach((p,k)=>p.id=k+1);
+  pts.forEach(p=>{if(!p.a&&Math.hypot(p.x-s.x,(p.y-s.y)*H/W)<JOIN*1.15)p.a=1});rPool();$('#cRes').className='res-line ok';$('#cRes').innerHTML=`اپراتور نامزد را به نمونه مرجع برچسب‌دار <b>${n}</b> ارتقا داد. ارتقا یک تغییر مدل است و نسل مدل را یک واحد زیاد می‌کند.`;draw()};
+ $('#cReset').onclick=reset;resizers.s5=draw;reset();})();
+
+/* ===== S6 gate ===== */
+(()=>{const hist=[1,0,1,0,0,1,0,1];const st={m:1,s:1};const hb=$('#gHist');
+ function rH(){hb.innerHTML='';hist.forEach((v,i)=>{const b=document.createElement('button');b.className=(v?'same':'')+(i===7?' curr':'');b.textContent=i===7?'now':(i-7);b.title=i===7?'نتیجه جاری (همیشه همان رده)':'روی آن بزنید';if(i<7)b.onclick=()=>{hist[i]=hist[i]?0:1;upd()};hb.appendChild(b)})}
+ $$('#s6 .tgl[data-k]').forEach(t=>{const k=t.dataset.k;if(k==='t')return;t.classList.toggle('on',!!st[k]);t.onclick=()=>{st[k]=st[k]?0:1;t.classList.toggle('on',!!st[k]);upd()}});
+ $('#gQ').oninput=$('#gTr').oninput=e=>{rangeFill(e.target);upd()};
+ function arc(cx,cy,r,a0,a1){const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}`}
+ function upd(){rH();const same=hist.reduce((a,b)=>a+b,0);const T=same>=3,M=!!st.m,S=!!st.s,q=+$('#gQ').value,tr=+$('#gTr').value,Q=q>=700,TR=tr>=200;
+  $('#gT').textContent=`${same}/8 ${T?'✓':'✗'}`;$('#gT').className='chip '+(T?'g':'');$('#gQv').textContent=q;$('#gTrv').textContent=tr;
+  const k=T+M+S+Q;const g=4+8*k;const ok=k>=3&&T&&Q&&TR;
+  $('#gK').textContent=k+'/4';$('#gG').textContent='g = '+g;
+  const conds=[[T,'زمانی'],[M,'حاشیه'],[S,'ایمنی'],[Q,'کیفیت']];let s='';conds.forEach(([v,l],i)=>{const a0=-Math.PI/2+i*Math.PI/2+.08,a1=a0+Math.PI/2-.16;s+=`<path d="${arc(115,115,100,a0,a1)}" stroke="${v?'#34D399':'rgba(255,255,255,.12)'}" stroke-width="12" fill="none" stroke-linecap="round" style="filter:${v?'drop-shadow(0 0 6px #34D399)':'none'}"/>`;const am=(a0+a1)/2;s+=`<text x="${115+78*Math.cos(am)}" y="${115+78*Math.sin(am)+4}" fill="${v?'#bbf7d0':'#64748b'}" font-size="12" text-anchor="middle" font-family="Vazirmatn">${l}</text>`});
+  s+=`<circle cx="115" cy="115" r="112" fill="none" stroke="${TR?'rgba(242,181,68,.7)':'rgba(244,63,94,.5)'}" stroke-width="1.5" stroke-dasharray="3 5"/>`;$('#gRing').innerHTML=s;
+  const v=$('#gV');v.className='verdict '+(ok?'ok':'no');v.textContent=ok?'شایسته یادگیری · توکن صادر می‌شود (۱۱۰)':'توکن صادر نمی‌شود';
+  const why=[];if(k<3)why.push(`فقط ${fa(k)} شرط از ۴ برقرار است`);if(!T)why.push('تأیید زمانی اجباری است');if(!Q)why.push('کیفیت زیر کف ۷۰۰ است');if(!TR)why.push('اعتماد زوال‌یافته زیر کف ۲۰۰ است');
+  $('#gWhy').textContent=ok?'همه قیدها برقرار است. هنوز مدل تغییری نکرده؛ تغییر فقط با بازخرید توکن رخ می‌دهد.':why.join(' · ')}
+ upd();})();
+
+/* ===== S7 ledger ===== */
+(()=>{const c=$('#lCv');let tau=120,eT=0,e=0,S=0,U=0,hist=[],timer=null,mode=null;const MAXH=420;
+ function dec(){return Math.max(0,tau-(e-eT))}
+ function step(sample){e++;if(sample){const d=dec();const elig=d>=200;tau=Math.min(1024,d+36);eT=e;S++;let up=0;if(elig){tau=Math.max(0,tau-96);U++;up=1}hist.push({t:dec(),u:up,s:1})}else hist.push({t:dec(),u:0,s:0});if(hist.length>MAXH)hist.shift()}
+ function kp(){$('#lS').textContent=S;$('#lU').textContent=$('#lFree').checked?`${U} · ${S}`:U;$('#lR').textContent=U?(S/U).toFixed(2):'—';$('#lT').textContent=Math.round(dec())}
+ function draw(){const {x,w,h}=cvs(c);x.clearRect(0,0,w,h);const pad=30,X=i=>w-pad-(w-2*pad)*(i/(MAXH-1)),Y=v=>h-pad-(h-2*pad)*(v/420);
+  x.strokeStyle='rgba(255,255,255,.06)';x.fillStyle='#7F91B0';x.font='11px SG';x.textAlign='left';[0,100,200,300,400].forEach(v=>{x.beginPath();x.moveTo(pad,Y(v));x.lineTo(w-pad,Y(v));x.stroke();x.fillText(v,4,Y(v)+4)});
+  x.strokeStyle='rgba(242,181,68,.7)';x.setLineDash([6,5]);x.beginPath();x.moveTo(pad,Y(200));x.lineTo(w-pad,Y(200));x.stroke();x.setLineDash([]);x.fillStyle='#FFD98A';x.font='12px Vazirmatn';x.textAlign='right';x.fillText('کف یادگیری ۲۰۰',w-pad-4,Y(200)-6);
+  if(hist.length){x.beginPath();hist.forEach((p,i)=>{const xx=X(i);i?x.lineTo(xx,Y(Math.min(p.t,420))):x.moveTo(xx,Y(Math.min(p.t,420)))});const gr=x.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#F2B544');gr.addColorStop(1,'#3FD4FF');x.strokeStyle=gr;x.lineWidth=2.2;x.stroke();
+   hist.forEach((p,i)=>{if(p.u){x.fillStyle='#FFD98A';x.beginPath();x.arc(X(i),Y(Math.min(p.t,420)),3.6,0,6.28);x.fill();x.fillStyle='rgba(255,217,138,.5)';x.fillRect(X(i)-.5,h-pad+4,1.5,10)}
+    if($('#lFree').checked&&p.s){x.fillStyle='rgba(244,63,94,.55)';x.fillRect(X(i)-.5,h-pad+16,1.5,8)}})}
+  x.fillStyle='#7F91B0';x.font='12px Vazirmatn';x.textAlign='right';x.fillText('زمان ← (دوره‌ها)',w-pad,h-6);
+  if($('#lFree').checked){x.textAlign='left';x.fillStyle='#fda4af';x.fillText('قرمز: خودآموزی آزاد (هر نمونه = یک به‌روزرسانی)',pad,16)}kp()}
+ function stop(){clearInterval(timer);timer=null;mode=null;$('#lPlay').textContent='▶ جریان نمونه‌های تأییدشده'}
+ $('#lPlay').onclick=()=>{if(mode==='p'){stop();return}stop();mode='p';$('#lPlay').textContent='⏸ توقف';timer=setInterval(()=>{step(1);draw()},70)};
+ $('#lIdle').onclick=()=>{stop();mode='i';let n=0;timer=setInterval(()=>{for(let k=0;k<8;k++){step(0);n++}draw();if(n>=400)stop()},30)};
+ $('#lReset').onclick=()=>{stop();tau=120;eT=0;e=0;S=0;U=0;hist=[];draw()};$('#lFree').onchange=draw;
+ resizers.s7=draw;draw();})();
+
+/* ===== S8 token ===== */
+(()=>{let G=7,tok=null,old=null;const hex=()=>Array.from({length:16},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+ const names=['ثابت جادویی و برابری نسل توکن با نسل جاری','اعتبار اندیس رده و نمونه مرجع','وجود بیت‌های تأیید زمانی و کیفیت','کیفیت نسبت به حداقل جاری','برابری اثر انگشت بردار ارائه‌شده با توکن','محاسبه دوباره فاصله ایمنی با نمونه مرجع جاری','محاسبه دوباره اعتماد زوال‌یافته و کف یادگیری'];
+ const ch=$('#tChecks');names.forEach((n,i)=>{const d=document.createElement('div');d.className='chk';d.innerHTML=`<span class="d">${i+1}</span><span>${n}</span>`;ch.appendChild(d)});
+ function rTok(){const t=tok||old;const f=$('#tFld');const T=$('#tTok');$('#tGen').textContent=G;
+  if(!t){f.innerHTML='<span>—</span><span>هنوز توکنی صادر نشده</span>';T.classList.remove('void');$('#tTokSt').textContent='—';return}
+  f.innerHTML=`<span>ثابت جادویی</span><span>0x58534654</span><span>نسل هنگام صدور</span><span>G = ${t.g}</span><span>رده / نمونه مرجع</span><span>class 0 · proto ${t.p}</span><span>ماسک شواهد</span><span>T M S Q = 1111</span><span>کیفیت حسگر</span><span>${t.q} / 1024</span><span>اعتماد هنگام صدور</span><span>${t.tr}</span><span>اثر انگشت ۶۴بیتی</span><span>${t.fp}</span>`;
+  const voided=t.g!==G;T.classList.toggle('void',voided);$('#tTokSt').textContent=t.used?'بازخریدشده':voided?'باطل (نسل قدیمی)':'معتبر · معلق'}
+ function resetChecks(){$$('.chk').forEach(c=>c.className='chk')}
+ function run(t,fp,cb){resetChecks();const res=[t.g===G,true,true,true,fp===t.fp,true,true];let i=0;const out=$('#tOut');out.textContent='در حال بررسی…';out.className='chip';
+  const iv=setInterval(()=>{const c=$$('.chk')[i];if(res[i]){c.classList.add('pass');i++;if(i===7){clearInterval(iv);cb(true,-1)}}else{c.classList.add('fail');$$('.chk').slice(i+1).forEach(e=>e.classList.add('skip'));clearInterval(iv);cb(false,i)}},140)}
+ function issue(){if(tok&&tok.g===G&&!tok.used)return;tok={g:G,p:'A',q:860+Math.floor(Math.random()*120),tr:220+Math.floor(Math.random()*160),fp:hex()};resetChecks();$('#tOut').textContent='صادر شد · مدل هنوز تغییری نکرده';$('#tOut').className='chip g';rTok()}
+ $('#tIssue').onclick=issue;
+ function redeem(t,fp){run(t,fp,(ok,i)=>{const out=$('#tOut');if(ok){t.used=1;old=t;G++;tok=null;out.textContent=`پذیرفته · مدل به‌روز شد · نسل ${G-1} ← ${G}`;out.className='chip b'}else{out.textContent=`رد در آزمون ${fa(i+1)} · مدل بدون تغییر · کد منفی`;out.className='chip';out.style.color='#fda4af';setTimeout(()=>out.style.color='',1500)}rTok()})}
+ $('#tRedeem').onclick=()=>{if(!tok)issue();redeem(tok,tok.fp)};
+ $('#tWrong').onclick=()=>{if(!tok)issue();redeem(tok,hex())};
+ $('#tReplay').onclick=()=>{if(!old){issue();const t=tok;run(t,t.fp,()=>{t.used=1;old=t;G++;tok=null;rTok();setTimeout(()=>{redeem({...old},old.fp)},400)});return}redeem({...old},old.fp)};
+ $('#tRemote').onclick=()=>{G++;resetChecks();$('#tOut').textContent=`به‌روزرسانی راه‌دور · نسل ${G-1} ← ${G} · توکن‌های معلق باطل شدند`;$('#tOut').className='chip b';if(tok)old=tok;rTok()};
+ rTok();})();
+/* ===== S9 lifecycle ===== */
+(()=>{let G=12,active='A',slot={A:'G12',B:'—'},busy=0;
+ const tg=$('#lcTag'),sf=$('#lcSelf');[tg,sf].forEach(t=>t.onclick=()=>t.classList.toggle('on'));
+ function r(){$('#lcV').textContent=G;$('#lcCur').textContent=G;['A','B'].forEach(k=>{$('#sl'+k).classList.toggle('active',active===k);$('#sl'+k+'g').textContent=slot[k];$('#sl'+k+'s').textContent=active===k?'فعال':'غیرفعال'})}
+ function bump(src){G++;slot[active]='G'+G;r();const res=$('#lcRes');res.className='res-line';res.innerHTML=`${src} · شمارنده مشترک: <span class="num">${G-1} ← ${G}</span>. پاکت‌هایی با نسل ≤ ${G} از این پس رد می‌شوند.`}
+ $('#lcLocal').onclick=()=>bump('تطبیق محلی (بازخرید توکن)');$('#lcSeed').onclick=()=>bump('بذرگذاری / ارتقای حالت ناشناخته');
+ $('#lcSend').onclick=()=>{if(busy)return;busy=1;const g=parseInt($('#lcG').value)||0;const steps=$$('.lcs');steps.forEach(s=>s.className='lcs');
+  const res=[true,tg.classList.contains('on'),g>G,sf.classList.contains('on'),true];
+  const msg=['','برچسب HMAC نامعتبر است؛ پاکت رد شد و مدل فعال دست‌نخورده ماند.',`نسل پاکت (${g}) اکیداً بزرگ‌تر از نسل فعال (${G}) نیست؛ حفاظت در برابر بازگشت، پاکت را رد کرد.`,'خودآزمایی ساختاری مدل سایه شکست خورد؛ شکاف فعال عوض نشد.'];let i=0;
+  const iv=setInterval(()=>{const s=steps[i];s.classList.add('run');setTimeout(()=>{s.classList.remove('run');if(res[i]){s.classList.add('pass');if(i===3){const ina=active==='A'?'B':'A';slot[ina]='G'+g+' (سایه)';r()}i++;if(i===5){clearInterval(iv);const ina=active==='A'?'B':'A';slot[ina]='G'+g;active=ina;G=g;r();const rr=$('#lcRes');rr.className='res-line ok';rr.innerHTML=`پذیرفته · شکاف ${ina} فعال شد · نسل فعال <span class="num">${g}</span>. هر توکن صادرشده پیش از این باطل است.`;$('#lcG').value=g+1;busy=0}}else{s.classList.add('fail');clearInterval(iv);const rr=$('#lcRes');rr.className='res-line bad';rr.textContent=msg[i];busy=0}},260)},300)};
+ r();})();
+
+/* ===== S10 monitor ===== */
+(()=>{const svg=$('#fsmSvg');const NS='http://www.w3.org/2000/svg';
+ const P={HEALTHY:[660,70,'300','سالم'],WATCH:[360,70,'302','مراقبت'],WARNING:[60,70,'304','هشدار'],DRIFT_LIMIT:[660,280,'310','حد رانش · قفل'],TRANSIENT:[360,280,'308','گذرا · کیفیت پایین'],ALARM:[60,280,'306','آلارم']};const BW=190,BH=86;
+ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ const defs=el('defs',{});defs.innerHTML='<filter id="glow2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8ea6cf"/></marker>';
+ const E=[['M660 100L552 100','ρ ≥ ۸۰۰ یا بیرون مرز',606,90],['M550 135L658 135','ρ < ۸۰۰',606,152],['M360 113L252 113','w پنجره بیرون مرز',306,103],['M155 156L155 278','a پنجره ρ > ۲۰۴۸',205,222],['M430 156L430 278','کیفیت < کف',480,222,1],['M500 278L500 158','بازیابی',540,222,1],['M755 156L755 278','پوشش رانش',815,222,1],['M155 68L155 30L755 30L755 68','r = ۵ پنجره سالم پیاپی · پاک‌شدن قفل',455,22,1]];
+ E.forEach(([d,l,x,y,ds])=>{el('path',{d,class:'fsm-e'+(ds?' d':''),'marker-end':'url(#ar2)'});const t=el('text',{x,y,class:'fsm-l','text-anchor':'middle'});t.textContent=l});
+ const ft=el('text',{x:155,y:395,class:'fsm-l','text-anchor':'middle'});ft.textContent='یا بی‌درنگ با رده امضای عیب';
+ const dt=el('text',{x:755,y:395,class:'fsm-l','text-anchor':'middle'});dt.textContent='فقط با راه‌اندازی مجدد پاک می‌شود';
+ const G={};Object.entries(P).forEach(([k,[x,y,r,f]])=>{const g=el('g',{class:'st-n'});el('rect',{x,y,width:BW,height:BH,rx:16,stroke:COL[k],'fill-opacity':.9},g);const a=el('text',{x:x+BW/2,y:y+40,'text-anchor':'middle'},g);a.textContent=k;const b=el('text',{x:x+BW/2,y:y+62,'text-anchor':'middle',class:'fa'},g);b.textContent=f;const c=el('text',{x:x+12,y:y+18,class:'r'},g);c.textContent=r;G[k]=g});
+ let o,a,hc,latched,drift,state,tl,timer;
+ function reset(){o=a=hc=0;latched=null;drift=false;state='HEALTHY';tl=[];clearInterval(timer);render('پایشگر مسلح است. یک پنجره بفرستید یا سناریو را اجرا کنید.')}
+ function render(why){Object.entries(G).forEach(([k,g])=>{g.classList.toggle('on',k===state);g.querySelector('rect').setAttribute('fill',k===state?COL[k]+'33':'rgba(12,24,48,.9)')});
+  const p=$('#mState');p.textContent=state;p.style.color=COL[state];p.style.borderColor=COL[state];p.style.background=COL[state]+'1a';
+  $('#mO').textContent=o;$('#mA').textContent=a;$('#mH').textContent=hc;
+  const t=$('#mTl');t.innerHTML='';const L=36;const arr=tl.slice(-L);for(let i=0;i<L;i++){const e=document.createElement('i');const s=arr[i];e.style.background=s?COL[s]:'rgba(255,255,255,.05)';if(s)e.title=s;t.appendChild(e)}
+  if(why)$('#mWhy').innerHTML=why}
+ function win(w){let why='',base='HEALTHY',trans=false;
+  if(w==='q'){trans=true;why='کیفیت زیر کف → TRANSIENT. شمارنده‌های پیاپی ثابت می‌مانند و تطبیقی انجام نمی‌شود.'}
+  else if(w==='f'){latched='ALARM';hc=0;why='پذیرش توسط رده امضای عیبِ راه‌اندازی‌شده → ALARM بی‌درنگ.'}
+  else if(w==='h'){o=0;a=0;hc++;if(latched&&hc>=5){why=`پنج پنجره سالم پیاپی → قفل ${latched} پاک شد (پسماند).`;latched=null}else why=latched?`پنجره سالم ${fa(hc)} از ۵ برای پاک‌شدن قفل ${latched}.`:'پذیرفته با ρ < ۸۰۰ → HEALTHY.'}
+  else if(w==='e'){o=0;a=0;hc=0;base='WATCH';why='پذیرفته اما ρ ≥ ۸۰۰ → WATCH (فوری، بدون انتظار).'}
+  else if(w==='o'){o++;a=0;hc=0;base=o>=3?'WARNING':'WATCH';if(o>=3&&latched!=='ALARM'){latched='WARNING'}why=o>=3?'سه پنجره پیاپی بیرون مرز → WARNING (قفل).':`بیرون مرز، ${fa(o)} پنجره پیاپی (کمتر از w=۳) → WATCH.`}
+  else if(w==='a'){o++;a++;hc=0;base='WATCH';if(a>=3){latched='ALARM';why='سه پنجره پیاپی با ρ > ۲۰۴۸ → ALARM (قفل).'}else{if(o>=3&&latched!=='ALARM')latched='WARNING';why=`ρ > ۲۰۴۸، ${fa(a)} پنجره پیاپی (ALARM در a=۳).`+(o>=3?' بیرون مرز ≥ ۳ → WARNING.':'')}}
+  else if(w==='d'){drift=true;why='جابه‌جایی تجمعی به حد پوشش رسید → نمونه مرجع منجمد، DRIFT_LIMIT. فقط راه‌اندازی مجدد آن را پاک می‌کند.'}
+  state=trans?'TRANSIENT':latched==='ALARM'?'ALARM':drift?'DRIFT_LIMIT':latched?latched:base;
+  if(drift&&w==='h'&&!latched)why='پنجره سالم است، اما DRIFT_LIMIT قفل است و فقط با راه‌اندازی مجدد پاک می‌شود.';
+  tl.push(state);render(why)}
+ $$('#s10 [data-w]').forEach(b=>b.onclick=()=>{clearInterval(timer);win(b.dataset.w)});
+ $('#mBoot').onclick=()=>{clearInterval(timer);reset();render('راه‌اندازی مجدد (اقدام آگاهانه انسان): همه قفل‌ها و DRIFT_LIMIT پاک شدند.')};
+ $('#mRst').onclick=reset;
+ $('#mScen').onclick=()=>{reset();const seq='hhhhheehooo aaahhhhhqqhhhdhh'.replace(/ /g,'').split('');let i=0;timer=setInterval(()=>{if(i>=seq.length){clearInterval(timer);return}win(seq[i++])},650)};
+ reset();})();
+
+/* ===== S11 drift envelope ===== */
+(()=>{const c=$('#dCv');let t,tp,pc,frozen,trail,timer=null;
+ function reset(){t=0;tp={x:0,y:0};pc={x:0,y:0};frozen=false;trail=[];upd();draw()}
+ function upd(){const d=Math.hypot(pc.x,pc.y);$('#dDisp').textContent=d.toFixed(2)+' r';$('#dBar').style.width=Math.min(100,d/2*100)+'%';const s=$('#dSt');const out=Math.hypot(tp.x-pc.x,tp.y-pc.y)>1;
+  if(frozen){s.textContent=out?'DRIFT_LIMIT · بیرون مرز':'DRIFT_LIMIT · منجمد';s.style.color=COL.DRIFT_LIMIT;s.style.borderColor=COL.DRIFT_LIMIT}else{s.textContent='در حال تطبیق (نرخ‌محدود)';s.style.color=COL.HEALTHY;s.style.borderColor=COL.HEALTHY}}
+ function stepSim(){const sp=+$('#dSp').value;t++;tp.x+=.0016*sp;tp.y=Math.sin(t/90)*.25;
+  if(!frozen&&t%6===0){const dx=tp.x-pc.x,dy=tp.y-pc.y;const L=Math.hypot(dx,dy);if(L<1){const k=Math.min(L,.06)/Math.max(L,1e-6);pc.x+=dx*k;pc.y+=dy*k}if(Math.hypot(pc.x,pc.y)>=2){const n=Math.hypot(pc.x,pc.y);pc.x=pc.x/n*2;pc.y=pc.y/n*2;frozen=true}}
+  if(t%3===0){trail.push({...tp});if(trail.length>160)trail.shift()}upd();draw();if(tp.x>4.2)stop()}
+ function draw(){const {x,w,h}=cvs(c);x.clearRect(0,0,w,h);const R=Math.min(w/7.2,h/5.2),ox=w-R*2.0,oy=h/2;const P=p=>[ox-p.x*R,oy+p.y*R];
+  x.strokeStyle='rgba(140,170,220,.06)';for(let i=-8;i<9;i++){x.beginPath();x.moveTo(ox-i*R/2,0);x.lineTo(ox-i*R/2,h);x.stroke()}
+  x.setLineDash([8,6]);x.strokeStyle='rgba(242,181,68,.75)';x.lineWidth=2;x.beginPath();x.arc(ox,oy,R*3,0,6.28);x.stroke();x.setLineDash([]);
+  x.fillStyle='rgba(242,181,68,.06)';x.beginPath();x.arc(ox,oy,R*3,0,6.28);x.fill();
+  x.fillStyle='#FFD98A';x.font='12.5px Vazirmatn';x.textAlign='center';x.fillText('پوشش رانش: مرکز نمونه تا ۲ شعاع جابه‌جا شود',ox,oy-R*3-10);
+  x.strokeStyle='rgba(148,163,184,.6)';x.setLineDash([3,4]);x.beginPath();x.arc(ox,oy,R,0,6.28);x.stroke();x.setLineDash([]);x.fillStyle='#94a3b8';x.fillText('مرز راه‌اندازی‌شده',ox,oy+R+16);
+  x.beginPath();x.arc(ox,oy,4,0,6.28);x.fillStyle='#94a3b8';x.fill();
+  trail.forEach((p,i)=>{const [a,b]=P(p);x.fillStyle=`rgba(63,212,255,${i/trail.length*.6})`;x.beginPath();x.arc(a,b,2,0,6.28);x.fill()});
+  const [px,py]=P(pc);const out=Math.hypot(tp.x-pc.x,tp.y-pc.y)>1;const col=frozen?'#C084FC':'#34D399';
+  const g=x.createRadialGradient(px,py,0,px,py,R);g.addColorStop(0,col+'40');g.addColorStop(1,col+'00');x.fillStyle=g;x.beginPath();x.arc(px,py,R,0,6.28);x.fill();x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.arc(px,py,R,0,6.28);x.stroke();
+  x.fillStyle=col;x.beginPath();x.arc(px,py,5,0,6.28);x.fill();x.font='600 13px SG';x.fillText(frozen?'FROZEN':'prototype',px,py-R-8);
+  x.strokeStyle='rgba(255,255,255,.35)';x.setLineDash([2,4]);x.beginPath();x.moveTo(ox,oy);x.lineTo(px,py);x.stroke();x.setLineDash([]);
+  const [tx,ty]=P(tp);x.fillStyle=out?'#F43F5E':'#3FD4FF';x.beginPath();x.arc(tx,ty,6,0,6.28);x.fill();x.font='12px Vazirmatn';x.fillText(out?'بیرون مرز → هشدار':'رفتار فعلی ماشین',tx,ty+22)}
+ function stop(){clearInterval(timer);timer=null;$('#dPlay').textContent='▶ اجرا'}
+ $('#dPlay').onclick=()=>{if(timer){stop();return}$('#dPlay').textContent='⏸ توقف';timer=setInterval(stepSim,40)};
+ $('#dBoot').onclick=()=>{stop();reset()};
+ $('#dSp').oninput=e=>{rangeFill(e.target);const v=+e.target.value;$('#dSpv').textContent=v<4?'آهسته':v<7?'متوسط':'سریع'};
+ resizers.s11=draw;reset();})();
+
+/* ===== S12 hash chain (real HMAC-SHA256) ===== */
+const sha256=(()=>{const K=[];for(let i=0,n=2;i<64;n++){let p=1;for(let d=2;d*d<=n;d++)if(n%d===0){p=0;break}if(p){K[i++]=(Math.pow(n,1/3)%1)*4294967296|0}}
+ return bytes=>{const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const l=bytes.length,bl=((l+9+63)>>6)<<6,m=new Uint8Array(bl);m.set(bytes);m[l]=0x80;const dv=new DataView(m.buffer);dv.setUint32(bl-4,l*8);dv.setUint32(bl-8,Math.floor(l/536870912));const w=new Uint32Array(64);
+  for(let o=0;o<bl;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];const s0=(a>>>7|a<<25)^(a>>>18|a<<14)^(a>>>3),s1=(b>>>17|b<<15)^(b>>>19|b<<13)^(b>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+   let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=(e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])|0,S0=(a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+   H[0]=H[0]+a|0;H[1]=H[1]+b|0;H[2]=H[2]+c|0;H[3]=H[3]+d|0;H[4]=H[4]+e|0;H[5]=H[5]+f|0;H[6]=H[6]+g|0;H[7]=H[7]+h|0}
+  const out=new Uint8Array(32);const ov=new DataView(out.buffer);H.forEach((v,i)=>ov.setUint32(i*4,v));return out}})();
+const enc=s=>new TextEncoder().encode(s),hexs=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+function hmac(key,msg){const k=enc(key);let kb=k.length>64?sha256(k):k;const kp=new Uint8Array(64);kp.set(kb);const ip=kp.map(b=>b^0x36),op=kp.map(b=>b^0x5c);const m=enc(msg);const a=new Uint8Array(64+m.length);a.set(ip);a.set(m,64);const ih=sha256(a);const b=new Uint8Array(96);b.set(op);b.set(ih,64);return hexs(sha256(b))}
+window.__hmac=hmac;
+(()=>{const KEY='device-pre-shared-key',CAP=6;let ring,anchor,dropped,epoch,gen,ups;
+ const ser=e=>[e.ep,e.g0,e.g1,e.cls,e.p,e.mask,e.out,e.code,e.tr,e.fp].join('|');
+ function reset(){ring=[];anchor=hmac(KEY,'anchor:genesis');dropped=0;epoch=100;gen=12;ups=0;for(let i=0;i<4;i++)add(true);render();res('زنجیره آماده است. رویداد بیفزایید، یک درایه را دست‌کاری کنید و راستی‌آزمایی بزنید.','')}
+ function add(silent){epoch+=Math.floor(rnd(3,17));const r=Math.random();let e;const fp=hexs(sha256(enc(String(Math.random())))).slice(0,16);
+  if(r<.55){ups++;e={ep:epoch,g0:gen,g1:gen+1,cls:0,p:'A',mask:'1111',out:'APPLIED',code:0,tr:Math.floor(rnd(200,420)),fp,label:ups%16===0?'نقطه بازرسی':'اعمال‌شده'};gen++}
+  else if(r<.8){e={ep:epoch,g0:gen,g1:gen,cls:0,p:'B',mask:'1001',out:'REJECTED',code:-1,tr:Math.floor(rnd(120,260)),fp,label:'بازخرید ردشده'}}
+  else{e={ep:epoch,g0:gen,g1:gen,cls:0,p:'A',mask:'0000',out:'ESCALATE',code:0,tr:Math.floor(rnd(150,300)),fp,label:'ارتقا به WARNING'}}
+  const prev=ring.length?ring[ring.length-1].H:anchor;e.H=hmac(KEY,prev+'|'+ser(e));
+  if(ring.length>=CAP){const d=ring.shift();anchor=d.H;dropped++}ring.push(e);if(!silent){render();res(`درایه تازه افزوده شد (${e.label}).`+(dropped?' حلقه پر بود: قدیمی‌ترین بازنویسی و لنگر جلو برده شد.':''),'')}}
+ function render(st){const c=$('#hChain');c.innerHTML=`<div class="anchor"><b>لنگر</b><div class="note" style="font-size:11px">حذف‌شده: ${dropped}</div><div class="h">${anchor.slice(0,24)}…</div></div>`;
+  ring.forEach((e,i)=>{const oc={APPLIED:['#34D399','اعمال‌شده'],REJECTED:['#F43F5E','ردشده'],ESCALATE:['#FB923C','ارتقای وضعیت']}[e.out];const d=document.createElement('div');d.className='blk'+(e.tam?' tam':'')+(st?(st[i]===1?' ok':st[i]===0?' bad':''):'');
+   d.innerHTML=`<span class="o" style="background:${oc[0]}22;color:${oc[0]};border:1px solid ${oc[0]}66">${e.label}</span><div class="row2"><span>دوره</span><span>${e.ep}</span></div><div class="row2"><span>نسل</span><span>${e.g0} → ${e.g1}</span></div><div class="row2"><span>نمونه / ماسک</span><span>${e.p} · ${e.mask}</span></div><div class="row2"><span>اعتماد</span><span class="tv">${e.tr}</span></div><div class="row2"><span>کد رد</span><span>${e.code}</span></div><div class="h">H=${e.H.slice(0,24)}…</div>`;c.appendChild(d)});
+  $('#hN').textContent=ring.length;$('#hD').textContent=dropped;$('#hU').textContent=ups}
+ function res(t,cls){const r=$('#hRes');r.className='res-line '+cls;r.innerHTML=t}
+ function verify(key){let prev=anchor;const st=[];let bad=-1;ring.forEach((e,i)=>{if(bad>=0){st.push(0);return}const h=hmac(key,prev+'|'+ser(e));if(h===e.H){st.push(1);prev=e.H}else{st.push(0);bad=i}});render(st);
+  if(bad<0)res(`✓ زنجیره از لنگر تا آخرین درایه (${ring.length} درایه) با کلید درست بازسازی شد.`,'ok');else res(key===KEY?`✗ عدم تطابق در درایه ${fa(bad+1)}: محتوای آن پس از ثبت تغییر کرده است. درایه‌های بعدی هم دیگر قابل‌اعتماد نیستند.`:'✗ با کلید نادرست، زنجیره از همان درایه اول بازسازی نمی‌شود.','bad')}
+ $('#hAdd').onclick=()=>add(false);
+ $('#hTam').onclick=()=>{const c=ring.filter(e=>!e.tam);if(!c.length)return;const e=c[Math.floor(Math.random()*c.length)];e.tr+=Math.floor(rnd(40,160));e.tam=1;render();res(`مقدار «اعتماد» یک درایه بی‌صدا تغییر کرد (قرمز). حالا راستی‌آزمایی بزنید.`,'')};
+ $('#hVer').onclick=()=>verify(KEY);$('#hKey').onclick=()=>verify('wrong-key');$('#hRst').onclick=reset;reset();})();
+
+/* ===== S13 calibration ===== */
+(()=>{const c=$('#kCv');let data,stage=-1,ks=null,timer=null,info={};
+ function gen(){const K=2+Math.floor(Math.random()*3);const modes=[];for(let k=0;k<K;k++)modes.push({x:rnd(-1.6,1.6),y:rnd(-1.2,1.2),sx:rnd(.08,.16),sy:rnd(.06,.14)});
+  for(let a=0;a<K;a++)for(let b=0;b<a;b++){const d=Math.hypot(modes[a].x-modes[b].x,modes[a].y-modes[b].y);if(d<.9){modes[a].x+=(modes[a].x>=modes[b].x?1:-1)*.8}}
+  data=[];let m=0;while(data.length<200){const L=15+Math.floor(Math.random()*25);for(let i=0;i<L&&data.length<200;i++){const md=modes[m];data.push({x:md.x+gauss()*md.sx,y:md.y+gauss()*md.sy,q:Math.random()<.07?Math.floor(rnd(100,600)):Math.floor(rnd(760,1024)),c:-1})}m=(m+1+Math.floor(Math.random()*(K-1)))%K}
+  info={K};stage=-1;ks=null;mark();draw();$('#kSse').innerHTML='';$('#kRes').textContent='—';$('#kInfo').textContent=`۲۰۰ پنجره سالم تولیدی، مرتب‌بر‌حسب‌زمان · محاسبه واقعی در مرورگر`}
+ function mark(){$$('.cst').forEach((e,i)=>{e.classList.toggle('on',i===stage);e.classList.toggle('done',i<stage)})}
+ const med=a=>{const s=[...a].sort((x,y)=>x-y);const n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+ function kmeans(P,K){let C=[];const mx=med(P.map(p=>p[0])),my=med(P.map(p=>p[1]));let f=P.reduce((b,p)=>{const d=(p[0]-mx)**2+(p[1]-my)**2;return d>b.d?{d,p}:b},{d:-1}).p;C.push([...f]);
+  while(C.length<K){let best=null,bd=-1;P.forEach(p=>{const d=Math.min(...C.map(c=>(p[0]-c[0])**2+(p[1]-c[1])**2));if(d>bd){bd=d;best=p}});C.push([...best])}
+  let lab=new Array(P.length).fill(0);for(let it=0;it<40;it++){let ch=0;P.forEach((p,i)=>{let b=0,bd=1e9;C.forEach((c,k)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2;if(d<bd){bd=d;b=k}});if(lab[i]!==b){lab[i]=b;ch=1}});
+   C=C.map((c,k)=>{const m=P.filter((_,i)=>lab[i]===k);return m.length?[m.reduce((s,p)=>s+p[0],0)/m.length,m.reduce((s,p)=>s+p[1],0)/m.length]:c});if(!ch&&it)break}
+  let sse=0;P.forEach((p,i)=>{const c=C[lab[i]];sse+=(p[0]-c[0])**2+(p[1]-c[1])**2});const sizes=C.map((_,k)=>lab.filter(l=>l===k).length);return {C,lab,sse,sizes}}
+ function run(){clearInterval(timer);if(!data)gen();stage=0;mark();draw();timer=setInterval(()=>{stage++;
+  if(stage===2){const keep=data.filter(p=>p.q>=700);info.removed=data.length-keep.length;info.keep=keep}
+  if(stage===3){const K=info.keep;const dx=[],dy=[];for(let i=1;i<K.length;i++){dx.push(Math.abs(K[i].x-K[i-1].x));dy.push(Math.abs(K[i].y-K[i-1].y))}info.sx=1.4826*med(dx)/Math.SQRT2;info.sy=1.4826*med(dy)/Math.SQRT2;info.mx=med(K.map(p=>p.x));info.my=med(K.map(p=>p.y))}
+  if(stage===4){const P=info.keep.map(p=>[(p.x-info.mx)/info.sx,(p.y-info.my)/info.sy]);ks=[];for(let K=1;K<=5;K++)ks.push(kmeans(P,K));let pick=1;const rows=[];
+   for(let K=2;K<=5;K++){const r=ks[K-1];const ratio=r.sse/ks[K-2].sse;const share=Math.min(...r.sizes)/P.length;const ok=ratio<.5&&share>=.08;rows.push({K,ratio,share,ok});if(ok)pick=K}
+   info.pick=pick;info.rows=rows;const best=ks[pick-1];info.keep.forEach((p,i)=>p.c=best.lab[i]);
+   const mxs=Math.max(...ks.map(k=>k.sse));$('#kSse').innerHTML=ks.map((k,i)=>{const K=i+1;const row=rows.find(r=>r.K===K);const cls=K===pick?'pick':(row&&!row.ok?'rej':'');return `<div class="${cls}"><span>${Math.round(k.sse)}</span><i style="height:${Math.max(4,k.sse/mxs*80)}px"></i><span>K=${K}</span></div>`}).join('');
+   $('#kRes').className='res-line ok';$('#kRes').innerHTML=`K انتخاب‌شده: <b class="num">${pick}</b> · `+rows.map(r=>`K${r.K}: ${r.ratio.toFixed(2)}${r.ok?' ✓':' ✗'}`).join(' · ')}
+  if(stage===6){const best=ks[info.pick-1];info.protos=best.C.map((cc,k)=>{const m=info.keep.filter(p=>p.c===k);const cx=m.reduce((s,p)=>s+p.x,0)/m.length,cy=m.reduce((s,p)=>s+p.y,0)/m.length;const ax=m.reduce((s,p)=>s+Math.abs(p.x-cx),0)/m.length,ay=m.reduce((s,p)=>s+Math.abs(p.y-cy),0)/m.length;const rr=m.reduce((s,p)=>s+Math.hypot((p.x-cx)/ax,(p.y-cy)/ay),0)/m.length;return {cx,cy,ax,ay,rr:rr*1.1}})}
+  mark();draw();if(stage>=6){clearInterval(timer);setTimeout(()=>{stage=7;mark();draw()},900)}},900)}
+ const PAL=['#F2B544','#3FD4FF','#34D399','#C084FC','#FB923C'];
+ function draw(){const {x,w,h}=cvs(c);x.clearRect(0,0,w,h);if(!data)return;const X=v=>w/2-v*w/4.6,Y=v=>h/2+v*h/3.4;
+  x.strokeStyle='rgba(140,170,220,.07)';for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(X(i*.5),0);x.lineTo(X(i*.5),h);x.stroke()}
+  if(stage>=0&&stage<4){for(let i=1;i<data.length;i++){x.strokeStyle='rgba(63,212,255,.07)';x.beginPath();x.moveTo(X(data[i-1].x),Y(data[i-1].y));x.lineTo(X(data[i].x),Y(data[i].y));x.stroke()}}
+  data.forEach(p=>{const low=p.q<700;if(low&&stage>=1){if(stage>=2)return;x.strokeStyle='#F43F5E';x.lineWidth=1.5;x.beginPath();x.arc(X(p.x),Y(p.y),5,0,6.28);x.stroke()}x.fillStyle=stage>=4&&p.c>=0?PAL[p.c%5]:'rgba(200,215,240,.75)';x.beginPath();x.arc(X(p.x),Y(p.y),2.8,0,6.28);x.fill()});
+  if(stage===3||stage===2){x.fillStyle='#cfe4ff';x.font='13px Vazirmatn';x.textAlign='right';x.fillText(stage===2?`${info.removed} پنجره کم‌کیفیت حذف شد · ${info.keep.length} باقی ماند (≥ ۳۰)`:`σ_loc: x=${info.sx.toFixed(3)} · y=${info.sy.toFixed(3)} (از تفاضل پنجره‌های متوالی)`,w-16,h-16)}
+  if(stage>=6&&info.protos){info.protos.forEach((p,k)=>{x.save();x.translate(X(p.cx),Y(p.cy));x.scale(w/4.6,h/3.4);x.beginPath();x.ellipse(0,0,p.ax*p.rr,p.ay*p.rr,0,0,6.28);x.restore();x.strokeStyle=PAL[k%5];x.lineWidth=2;x.setLineDash(stage>=7?[]:[5,4]);x.stroke();x.setLineDash([]);x.fillStyle=PAL[k%5];x.beginPath();x.arc(X(p.cx),Y(p.cy),5,0,6.28);x.fill();x.font='600 13px SG';x.textAlign='center';x.fillText('P'+(k+1),X(p.cx),Y(p.cy)-10)});
+   if(stage>=7){x.fillStyle='#FFD98A';x.font='13px Vazirmatn';x.textAlign='right';x.fillText(`${info.protos.length} نمونه مرجع بذرگذاری شد · پایشگر مسلح است`,w-16,h-16)}}}
+ $$('.cst').forEach(b=>b.onclick=()=>{});$('#kRun').onclick=run;$('#kNew').onclick=()=>{clearInterval(timer);gen()};resizers.s13=draw;gen();})();
+
+/* ===== S14 integrity ===== */
+(()=>{const c=$('#qCv');let mode=0;const n=256;
+ function sig(){const s=[];for(let i=0;i<n;i++){let v=.32*Math.sin(i/5)+.12*Math.sin(i/1.7)+(Math.random()-.5)*.12;if(mode===1)v=.004*(Math.random()-.5);if(mode===2)v=Math.max(-1,Math.min(1,v*3.6));s.push(v)}if(mode===3){const a=90,L=70;for(let i=a;i<a+L;i++)s[i]=s[a]}return s}
+ function quality(s){const m=s.reduce((a,b)=>a+b,0)/n;const rms=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);if(rms<.01)return {q:0,why:'پرچم خط تخت: RMS متناوب زیر حداقل → کیفیت ۰'};
+  const sat=s.filter(v=>Math.abs(v)>=.98).length/n;let run=1,best=1;for(let i=1;i<n;i++){if(s[i]===s[i-1]){run++;best=Math.max(best,run)}else run=1}
+  let q=1024,why=[];if(sat>0){const p=Math.round(sat*1024*2.2);q-=p;why.push(`اشباع: ${(sat*100).toFixed(0)}٪ نمونه‌ها در ۲٪ مقیاس کامل`)}if(best>n/8){const p=Math.round(best/n*1024*2);q-=p;why.push(`افت داده: رشته یکسان ${best} نمونه‌ای (> n/8 = ${n/8})`)}return {q:Math.max(0,q),why:why.join(' · ')||'بدون جریمه'}}
+ function draw(){const s=sig();const {x,w,h}=cvs(c);x.clearRect(0,0,w,h);const Y=v=>h/2-v*h*.42,X=i=>w-6-(w-12)*i/(n-1);
+  x.strokeStyle='rgba(244,63,94,.35)';x.setLineDash([4,4]);[.98,-.98].forEach(v=>{x.beginPath();x.moveTo(0,Y(v));x.lineTo(w,Y(v));x.stroke()});x.setLineDash([]);
+  x.strokeStyle='#3FD4FF';x.lineWidth=1.6;x.beginPath();s.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+  const r=quality(s);$('#qV').textContent=r.q;const b=$('#qBar');b.style.width=(r.q/1024*100)+'%';b.style.background=r.q>=700?'linear-gradient(90deg,#065f46,#34D399)':'linear-gradient(90deg,#9f1239,#F43F5E)';
+  const rr=$('#qRes');rr.className='res-line '+(r.q>=700?'ok':'bad');rr.innerHTML=(r.q>=700?'کیفیت کافی · پنجره دسته‌بندی و شاید شایسته یادگیری':'کیفیت زیر کف ۷۰۰ → TRANSIENT · در پایداری شمرده نمی‌شود و توکن نمی‌گیرد')+`<br><span class="note">${r.why}</span>`}
+ $$('#qModes button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;$$('#qModes button').forEach(e=>e.classList.toggle('on',e===b));draw()});
+ const seg=[['هسته',4.9,'#F2B544'],['پروتکل',4.7,'#FFD98A'],['ممیزی',3.4,'#3FD4FF'],['پایشگر',2.3,'#34D399'],['ویژگی',1.6,'#C084FC'],['کالیبراسیون',1.2,'#FB923C']];const tot=seg.reduce((a,s)=>a+s[1],0);
+ $('#fpBar').innerHTML=seg.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[2]}">${s[1]}</div>`).join('');$('#fpLeg').innerHTML=seg.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join('');
+ resizers.s14=draw;})();
+
+/* ===== S15 evidence ===== */
+(()=>{$$('#eTabs button').forEach(b=>b.onclick=()=>{$$('#eTabs button').forEach(e=>e.classList.toggle('on',e===b));$$('#s15 .tabpane').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.t));anim()});
+ const D=[['نابالانسی',.067,.49,.32],['شلی',.083,.82,.41],['عیب یاتاقان اولیه',.66,null,.67]];
+ $('#eDet').innerHTML=D.map(([n,a,b,c])=>`<div style="font-size:13.5px;font-weight:700;margin-top:4px">${n}</div>`+[[a,'#F2B544','X‑SFense'],[b,'#64748b','RMS'],[c,'#3FD4FF','z‑score']].map(([v,col,l])=>`<div class="hb"><span class="note">${l}</span><div class="tr"><i data-w="${v===null?0:v*100}" style="background:${col}"></i></div><span class="v">${v===null?'نیافت':v.toFixed(3).replace(/0$/,'')}</span></div>`).join('')).join('');
+ function anim(){$$('#s15 .tabpane.on .tr i').forEach(i=>{i.style.width='0';setTimeout(()=>i.style.width=i.dataset.w+'%',60)});$$('#s15 .tabpane.on .rg').forEach(c=>{c.style.transition='none';c.setAttribute('stroke-dashoffset',314);setTimeout(()=>{c.style.transition='stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)';c.setAttribute('stroke-dashoffset',314*(1-c.dataset.p/100))},60)})}
+ hooks.s15=anim;})();
+
+/* ===== S16 hardware ===== */
+(()=>{const rv=$('#rv');const lo=150,hi=310,P=v=>(v-lo)/(hi-lo)*100;
+ rv.insertAdjacentHTML('beforeend',`<div class="rg" style="left:${P(169)}%;width:${P(297)-P(169)}%"></div><div class="mk" style="left:${P(176.8)}%"></div><div class="mk" style="left:${P(171)}%;background:#3FD4FF;height:24px;top:14px"></div>`+[150,169,176.8,297,310].map(v=>`<div class="lb" style="left:${P(v)}%;${v===171?'top:-2px':''}${v===176.8?';top:-2px;color:#FFD98A':''}">${v}</div>`).join(''));
+ hooks.s16=()=>{$$('#s16 .meter i').forEach(i=>{i.style.width='0';setTimeout(()=>i.style.width=i.dataset.w+'%',80)})};})();
+
+/* ===== S18 claims ===== */
+(()=>{const svg=$('#claimSvg');const NS='http://www.w3.org/2000/svg';
+ const pos={1:[150,215],2:[50,105],3:[150,80],4:[250,105],5:[55,335],6:[55,455],7:[160,365],8:[262,330],13:[270,455],14:[372,470],9:[450,150],10:[515,55],12:[385,290],11:[485,400]};
+ const dep={2:[1],3:[1],4:[1],5:[1],6:[5],7:[1],8:[1],9:[],10:[9],11:[],12:[1,9],13:[1],14:[13]};
+ const C={1:['ادعای مستقل · دستگاه','دستگاه پایش با دروازه شواهد، توکن یادگیری و بازخرید','حافظه، نمونه‌های مرجع (مرکز، مرز، اعتماد، دوره اعتماد) و <b>شمارنده نسل</b> را نگه می‌دارد. پردازنده: (الف) بردار ویژگی و کیفیتِ تولیدشده توسط <b>یکپارچگی سیگنالِ مستقل از مدل</b> را می‌گیرد؛ (ب) با فاصله مربع وزنی «پذیرفته» یا «ناشناخته» می‌کند؛ (ج) شروط تأییدکننده و اعتماد زوال‌یافته را می‌سازد؛ (د) توکن را فقط با شمار کافی شروط، تأیید زمانی و کیفیت، و اعتماد کافی صادر می‌کند؛ توکن شامل نسل، شناسه نمونه و اثر انگشت است؛ (ه) مدل را <b>فقط با بازخرید توکن</b> تغییر می‌دهد و پس از موفقیت، اعتماد را کم و نسل را یک واحد زیاد می‌کند تا توکن‌های پیشین باطل شوند.',7],
+ 2:['وابسته به ۱','اعتبار وابسته به شمار شروط؛ هزینه بیشتر از بیشینه اعتبار','اعتماد نزدیک‌ترین نمونه برای هر بردار پذیرفته به‌اندازه اعتباری وابسته به شمار شروط برقرار بالا می‌رود و <b>هزینه هر به‌روزرسانی از بیشینه این اعتبار بیشتر است</b>.',6],
+ 3:['وابسته به ۱','زوال اعتماد در زمان ثابت','اعتماد زوال‌یافته در زمان ثابت با کم‌کردن حاصل‌ضرب دوره‌های سپری‌شده در ثابت زوال، با کف صفر، محاسبه می‌شود.',6],
+ 4:['وابسته به ۱','شرط حاشیه و فاصله ایمنی؛ حدنصاب سه','شروط شامل حاشیه نسبت به دومین نمونه و فاصله ایمنی درون آستانه است و عدد از پیش تعیین‌شده <b>سه</b> است.',5],
+ 5:['وابسته به ۱','حرکت مرکز و مقیاس با نرخ کاهنده','مرکز به‌سوی بردار و مقیاس هر بُعد به‌سوی قدرمطلق انحراف حرکت می‌کند، با نرخی که با تعداد به‌روزرسانی‌ها کم می‌شود؛ مقیاس، میانگین متحرک نمایی همین انحراف است.',7],
+ 6:['وابسته به ۵','آمار شعاع با فاصله پیش از به‌روزرسانی','شعاع میانگین و انحراف آن (منبع آستانه) با فاصله‌ای به‌روز می‌شوند که <b>پیش از حرکت</b> مرکز و مقیاس محاسبه شده است (مثال ۴).',14],
+ 7:['وابسته به ۱','استخر محدود حالت‌های نامزد؛ ارتقا فقط با فرمان بیرونی','بردارهای ناشناخته به استخر محدود نامزدها می‌روند و نامزد فقط با <b>فرمان صریح بیرونی</b> نمونه مرجع می‌شود؛ با همان ثابت مقیاس و آستانه پیوستن (مثال ۳).',4],
+ 8:['روش · وابسته به ۱','نگهداری مدل با پاکت احرازهویت‌شده','دریافت پاکت با سرآیند، بار و برچسب هش کلیددار؛ راستی‌آزمایی در زمان ثابت؛ پذیرش فقط با نسل <b>اکیداً بزرگ‌تر</b>؛ رمزگشایی در شکاف غیرفعال؛ خودآزمایی؛ فعال‌سازی پس از موفقیت؛ و شمارنده همان شمارنده‌ای است که بند (ه) ادعای ۱ زیاد می‌کند.',8],
+ 9:['ادعای مستقل · دستگاه پایش','پایشگر با پسماند و پوشش رانش تجمعی','برای هر پنجره نسبت انحراف را می‌سازد؛ با شمارنده‌های پیاپی و پسماند وضعیتی از میان سالم، مراقبت، هشدار و آلارم می‌دهد؛ فقط با مجوز نرخ‌محدود تطبیق می‌دهد؛ جابه‌جایی تجمعی را به واحد شعاع مرز راه‌اندازی‌شده می‌سنجد و در حد تعیین‌شده، تطبیق را متوقف و وضعیتی می‌دهد که <b>فقط با راه‌اندازی مجدد</b> پاک می‌شود.',9],
+ 10:['وابسته به ۹','وضعیت گذرا برای کیفیت پایین','برای پنجره با کیفیت زیر کف، وضعیت گذرا داده می‌شود، شمارنده‌های پیاپی ثابت می‌مانند و تطبیق آن پنجره کنار گذاشته می‌شود.',9],
+ 11:['ادعای مستقل · روش','روش راه‌اندازی مدل مرجع','از بردارهای مرتب‌بر‌حسب‌زمانِ ماشین سالم: برآورد نویز درون‌حالتی از <b>میانه قدرمطلق تفاضل پنجره‌های متوالی</b>؛ استانداردسازی؛ افراز به K خوشه با قاعده کسر SSE و حداقل سهم؛ مقیاس مقاوم تجمیعی؛ و بذرگذاری یک نمونه برای هر خوشه با مقیاس برابر میانگین قدرمطلق انحراف.',12],
+ 12:['وابسته به ۱ یا ۹','گزارش ضد دست‌کاری حلقه‌ای','حلقه با ظرفیت ثابت؛ هر درایه نسل پیش و پس، شناسه نمونه، ماسک شروط، پیامد و مقدار زنجیره‌ای (هش کلیددار) دارد؛ در ارتقا به هشدار و فاصله‌های تعیین‌شده افزوده می‌شود و با پرشدن، لنگر جلو می‌رود.',11],
+ 13:['وابسته به ۱','ویژگی‌های نقطه‌ثابت','لگاریتم‌های نقطه‌ثابت RMS متناوب، کرست، کشیدگی و دست‌کم یک دامنه باریک‌باند؛ شیفت کشیدگی برای ماندن در ۶۴ بیت و بازگشت با ضریب دست‌کم ۲۲ بیت اعشار.',13],
+ 14:['وابسته به ۱۳','منابع مقدار کیفیت','کیفیت از دست‌کم یکی از این‌ها: خط تخت، کسر نمونه‌های نزدیک مقیاس کامل مبدل، و بلندترین رشته نمونه‌های یکسان.',13]};
+ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ el('defs',{}).innerHTML='<filter id="glow3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+ const L=[];Object.entries(dep).forEach(([k,ps])=>ps.forEach(p=>{const [x1,y1]=pos[p],[x2,y2]=pos[k];L.push({a:+p,b:+k,e:el('line',{x1,y1,x2,y2,class:'cl'})})}));
+ const gs={};Object.entries(pos).forEach(([k,[x,y]])=>{const ind=['1','9','11'].includes(k);const g=el('g',{class:'cn'+(ind?' ind':''),tabindex:0});el('circle',{cx:x,cy:y,r:ind?32:24},g);const t=el('text',{x,y},g);t.textContent=k;g.onclick=()=>sel(+k);gs[k]=g});
+ [['دستگاه',150,270],['پایشگر',450,205],['راه‌اندازی',485,455]].forEach(([t,x,y])=>{const e=el('text',{x,y,'text-anchor':'middle',fill:'#FFD98A','font-size':12.5,'font-family':'Vazirmatn'});e.textContent=t});
+ function sel(k){Object.entries(gs).forEach(([n,g])=>g.classList.toggle('on',+n===k));L.forEach(l=>l.e.classList.toggle('on',l.a===k||l.b===k));const c=C[k];$('#clN').textContent=k;$('#clK').textContent=c[0];$('#clT').textContent=c[1];$('#clX').innerHTML=c[2]+`<div style="margin-top:12px"><button class="btn ghost" onclick="window.__go(${c[3]})">دیدن در ارائه ←</button></div>`;
+  const kids=Object.entries(dep).filter(([_,ps])=>ps.includes(k)).map(([n])=>n);$('#clDep').textContent=kids.length?`ادعاهای وابسته: ${kids.map(fa).join('، ')}`:''}
+ sel(1);})();
+
+layout();
+const h0=parseInt(location.hash.slice(1));go(h0?h0-1:0,true);
+})();
+</script>
+</body>
+</html>
